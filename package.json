@@ -1,0 +1,19 @@
+{
+  "name": "career-engine-v2",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": ["apps/career-doc"],
+  "scripts": {
+    "dev": "node server.mjs",
+    "build": "node scripts/build-standalone.mjs && npm run build --workspace=react-example",
+    "start": "node server.mjs",
+    "lint": "npm run lint --workspace=react-example",
+    "check:dependencies": "node scripts/check-dependencies.mjs",
+    "check:portability": "node scripts/validate-portability.mjs",
+    "scan:secrets": "node scripts/scan-secrets.mjs",
+    "verify": "npm run lint && npm run build && npm run check:dependencies && npm run check:portability && npm run scan:secrets"
+  },
+  "dependencies": { "express": "^4.21.2" },
+  "engines": { "node": ">=20" }
+}
