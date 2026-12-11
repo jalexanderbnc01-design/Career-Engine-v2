@@ -1,0 +1,2296 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jaime A. Hernandez (@jaime.xelime) — Career Engine / Slate OS Profile</title>
+  <style>
+    :root {
+      --bg-base: #17191C;
+      --bg-card: #222427;
+      --bg-elevated: #292C30;
+      --bg-input: #1B1D21;
+      --border-subtle: #32363C;
+      --border-strong: #434850;
+      --text-primary: #F1F3F5;
+      --text-secondary: #9BA1A6;
+      --text-muted: #6E7681;
+      --accent-cobalt: #2F81F7;
+      --accent-emerald: #2EA043;
+      --accent-amber: #D29922;
+      --accent-purple: #8957E5;
+      --accent-rose: #F85149;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-base); }
+    ::-webkit-scrollbar-thumb { background: var(--border-subtle); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }
+
+    /* Top Navigation Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(23, 25, 28, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .brand-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      background: var(--accent-cobalt);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .breadcrumb {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .view-switcher {
+      display: flex;
+      align-items: center;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 4px;
+    }
+
+    .view-pill {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .view-pill:hover { color: var(--text-primary); }
+    .view-pill.active {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.35);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: var(--bg-elevated); border-color: var(--border-strong); }
+    .btn-primary {
+      background: var(--accent-cobalt);
+      border-color: var(--accent-cobalt);
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-primary:hover { background: #1f6feb; border-color: #1f6feb; }
+    .btn-emerald {
+      background: rgba(46, 160, 67, 0.16);
+      border-color: rgba(46, 160, 67, 0.4);
+      color: #56d364;
+    }
+    .btn-emerald:hover { background: rgba(46, 160, 67, 0.25); }
+    .btn-purple {
+      background: rgba(137, 87, 229, 0.16);
+      border-color: rgba(137, 87, 229, 0.4);
+      color: #bc8cff;
+    }
+    .btn-purple:hover { background: rgba(137, 87, 229, 0.25); }
+    .btn-sm { padding: 5px 10px; font-size: 11px; }
+
+    /* Container */
+    .page-shell {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 20px 16px 60px;
+    }
+
+    /* Hero Profile Card */
+    .hero-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    .hero-banner {
+      position: relative;
+      height: 185px;
+      background:
+        radial-gradient(circle at 82% 28%, rgba(47, 129, 247, 0.18), transparent 42%),
+        radial-gradient(circle at 20% 80%, rgba(137, 87, 229, 0.14), transparent 45%),
+        linear-gradient(135deg, #16181C 0%, #1E2126 55%, #17191C 100%);
+      border-bottom: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+
+    /* Architectural Wireframe SVG Overlay */
+    .hero-banner svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.42;
+      pointer-events: none;
+    }
+
+    .status-pill-banner {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(23, 25, 28, 0.85);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(46, 160, 67, 0.45);
+      color: #e6edf3;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .status-pill-banner:hover {
+      border-color: #56d364;
+      background: rgba(34, 36, 39, 0.95);
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 0 0 rgba(46, 160, 67, 0.7);
+      animation: pulseDot 2s infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes pulseDot {
+      0% { box-shadow: 0 0 0 0 rgba(46, 160, 67, 0.65); }
+      70% { box-shadow: 0 0 0 6px rgba(46, 160, 67, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(46, 160, 67, 0); }
+    }
+
+    .hero-body {
+      padding: 0 24px 22px;
+      position: relative;
+    }
+
+    .hero-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: -48px;
+      margin-bottom: 14px;
+    }
+
+    .avatar-wrap {
+      position: relative;
+      width: 104px;
+      height: 104px;
+      border-radius: 22px;
+      background: linear-gradient(145deg, #292C30, #17191C);
+      border: 4px solid var(--bg-card);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .avatar-monogram {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      background: linear-gradient(135deg, #F1F3F5 20%, #2F81F7 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .avatar-subtag {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 1.5px;
+      color: var(--text-secondary);
+      margin-top: -2px;
+    }
+
+    .verified-badge {
+      position: absolute;
+      bottom: -4px;
+      right: -4px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--accent-cobalt);
+      border: 3px solid var(--bg-card);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      title: "L1 Canonical Verified Identity";
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding-top: 54px;
+    }
+
+    .identity-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .identity-name {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      color: var(--text-primary);
+    }
+
+    .identity-handle {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(47, 129, 247, 0.14);
+      border: 1px solid rgba(47, 129, 247, 0.35);
+      color: #58a6ff;
+    }
+
+    .identity-headline {
+      font-size: 14px;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+      max-width: 840px;
+    }
+
+    .identity-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+    }
+
+    .meta-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Social Key Metrics Bar */
+    .metrics-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .metric-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .metric-box:hover {
+      border-color: var(--accent-cobalt);
+      transform: translateY(-1px);
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .metric-lbl {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+
+    .metric-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    /* Two-Column Social Layout */
+    .social-grid {
+      display: grid;
+      grid-template-columns: 330px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .sidebar-sticky {
+      position: sticky;
+      top: 68px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .lock-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(46, 160, 67, 0.15);
+      border: 1px solid rgba(46, 160, 67, 0.35);
+      color: #56d364;
+      cursor: pointer;
+    }
+
+    .lock-badge.unlocked {
+      background: rgba(210, 153, 34, 0.15);
+      border-color: rgba(210, 153, 34, 0.35);
+      color: #e3b341;
+    }
+
+    .bio-text {
+      font-size: 13px;
+      color: #D0D7DE;
+      line-height: 1.55;
+      margin-bottom: 10px;
+    }
+
+    .bio-edit-area {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--accent-cobalt);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.5;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      resize: vertical;
+      margin-bottom: 8px;
+    }
+
+    /* Connected Sources List */
+    .source-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .source-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+
+    .source-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .source-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .source-name {
+      font-weight: 500;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .source-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: var(--bg-card);
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+    }
+
+    /* Skills Cloud & Bars */
+    .skill-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .skill-item {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .skill-item:hover { border-color: var(--border-strong); }
+    .skill-item.selected {
+      border-color: var(--accent-cobalt);
+      background: rgba(47, 129, 247, 0.12);
+    }
+
+    .skill-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 5px;
+    }
+
+    .skill-name { font-weight: 600; color: var(--text-primary); }
+    .skill-pct { font-family: var(--font-mono); font-size: 11px; color: #58a6ff; }
+
+    .skill-track {
+      width: 100%;
+      height: 5px;
+      background: var(--bg-base);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .skill-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-cobalt), #58a6ff);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* Search Lanes */
+    .lane-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .lane-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      font-size: 12px;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .lane-pill.active {
+      border-color: rgba(47, 129, 247, 0.45);
+      background: rgba(47, 129, 247, 0.1);
+    }
+
+    .lane-pill.inactive {
+      opacity: 0.55;
+    }
+
+    /* Center Social Feed */
+    .feed-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    /* Composer Card */
+    .composer-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .composer-top {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .mini-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+      color: #58a6ff;
+      flex-shrink: 0;
+    }
+
+    .composer-input-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .composer-title-input, .composer-textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      padding: 8px 11px;
+      font-size: 13px;
+      transition: border-color 0.15s ease;
+    }
+
+    .composer-title-input:focus, .composer-textarea:focus {
+      outline: none;
+      border-color: var(--accent-cobalt);
+    }
+
+    .composer-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-subtle);
+      margin-top: 10px;
+    }
+
+    .composer-select {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      border-radius: var(--radius-sm);
+      padding: 5px 9px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+    }
+
+    /* Feed Filter Tabs */
+    .feed-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .feed-tab {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .feed-tab:hover { color: var(--text-primary); border-color: var(--border-strong); }
+    .feed-tab.active {
+      background: var(--accent-cobalt);
+      border-color: var(--accent-cobalt);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .active-filter-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(47, 129, 247, 0.12);
+      border: 1px solid rgba(47, 129, 247, 0.35);
+      color: #58a6ff;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+    }
+
+    /* Social Feed Post Cards */
+    .post-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      transition: border-color 0.15s ease;
+    }
+
+    .post-card:hover { border-color: var(--border-strong); }
+    .post-card.pinned-ai {
+      border-left: 3px solid var(--accent-purple);
+    }
+
+    .post-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .post-author-block {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .post-source-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .post-meta-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .post-meta-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+
+    .source-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+
+    .tag-notion { background: rgba(137, 87, 229, 0.15); border-color: rgba(137, 87, 229, 0.4); color: #bc8cff; }
+    .tag-resume { background: rgba(210, 153, 34, 0.15); border-color: rgba(210, 153, 34, 0.4); color: #e3b341; }
+    .tag-skills { background: rgba(47, 129, 247, 0.15); border-color: rgba(47, 129, 247, 0.4); color: #58a6ff; }
+    .tag-ai { background: rgba(137, 87, 229, 0.18); border-color: rgba(137, 87, 229, 0.45); color: #d2a8ff; }
+    .tag-jobs { background: rgba(46, 160, 67, 0.15); border-color: rgba(46, 160, 67, 0.4); color: #56d364; }
+    .tag-manual { background: rgba(46, 160, 67, 0.15); border-color: rgba(46, 160, 67, 0.4); color: #56d364; }
+
+    .post-headline {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .post-body {
+      font-size: 13px;
+      color: #D0D7DE;
+      line-height: 1.55;
+      margin-bottom: 12px;
+    }
+
+    /* Post Embed / Preview Panels */
+    .post-embed {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .embed-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .embed-stat {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+
+    .embed-stat-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    .embed-stat-val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+
+    .bullet-list {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12.5px;
+      color: #D0D7DE;
+    }
+
+    .snippet-box {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: #c9d1d9;
+      background: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 10px;
+      line-height: 1.5;
+    }
+
+    .fit-bar-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .fit-badge {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: #56d364;
+      background: rgba(46, 160, 67, 0.15);
+      border: 1px solid rgba(46, 160, 67, 0.35);
+      padding: 3px 9px;
+      border-radius: 6px;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .tech-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    .tech-chip.matched {
+      border-color: rgba(46, 160, 67, 0.4);
+      color: #56d364;
+      background: rgba(46, 160, 67, 0.1);
+    }
+
+    .post-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .post-footer-left, .post-footer-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Full-width Secondary Views (Compiled Context & Precedence Matrix) */
+    .code-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .code-panel-header {
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .code-pre {
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.55;
+      color: #e6edf3;
+      overflow-x: auto;
+      max-height: 540px;
+      white-space: pre-wrap;
+    }
+
+    .two-col-equal {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    /* Slide-Over Drawer / Modal */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      justify-content: flex-end;
+    }
+
+    .drawer-backdrop.open { display: flex; }
+
+    .drawer-panel {
+      width: 100%;
+      max-width: 440px;
+      height: 100%;
+      background: var(--bg-card);
+      border-left: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      box-shadow: -12px 0 32px rgba(0, 0, 0, 0.5);
+    }
+
+    .drawer-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-elevated);
+    }
+
+    .drawer-body {
+      padding: 20px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .drawer-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .form-input {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      padding: 8px 11px;
+      font-size: 13px;
+      font-family: var(--font-sans);
+    }
+
+    .form-input:focus { outline: none; border-color: var(--accent-cobalt); }
+
+    /* Toast Notification */
+    .toast-stack {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast-item {
+      background: var(--bg-elevated);
+      border: 1px solid var(--accent-cobalt);
+      color: var(--text-primary);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      animation: slideUp 0.2s ease;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 960px) {
+      .social-grid { grid-template-columns: 1fr; }
+      .sidebar-sticky { position: static; }
+      .metrics-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .two-col-equal { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 600px) {
+      .hero-actions { padding-top: 8px; }
+      .embed-metrics-grid { grid-template-columns: 1fr; }
+      .metrics-bar { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. TOP NAVIGATION BAR -->
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="brand-badge">
+        <span class="brand-icon">CE</span>
+        <span>Career Engine</span>
+      </div>
+      <div class="breadcrumb">
+        <span>/</span>
+        <span>Slate OS</span>
+        <span>/</span>
+        <span style="color: var(--text-primary); font-weight: 600;">Canonical Profile</span>
+      </div>
+    </div>
+
+    <!-- Top View Switcher Pills -->
+    <nav class="view-switcher" aria-label="Workspace Views">
+      <button class="view-pill active" id="nav-social" onclick="switchTopView('social')">Social Profile View</button>
+      <button class="view-pill" id="nav-compiled" onclick="switchTopView('compiled')">Compiled Context Packet</button>
+      <button class="view-pill" id="nav-precedence" onclick="switchTopView('precedence')">System Sync &amp; Precedence</button>
+    </nav>
+
+    <!-- Quick Actions -->
+    <div class="top-actions">
+      <button class="btn" onclick="openEditDrawer()">Edit Profile</button>
+      <button class="btn btn-purple" onclick="simulateAiChatUpdate()">Simulate AI Chat Update</button>
+      <button class="btn btn-primary" onclick="exportProfileJSON()">Export JSON</button>
+    </div>
+  </header>
+
+  <!-- MAIN PAGE SHELL -->
+  <div class="page-shell">
+
+    <!-- 2. HERO BANNER & PROFILE HEADER CARD -->
+    <section class="hero-card">
+      <div class="hero-banner">
+        <!-- Subtle Architectural & 3D Wireframe CAD Geometry -->
+        <svg viewBox="0 0 1200 200" preserveAspectRatio="none">
+          <defs>
+            <pattern id="cadGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+              <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#32363C" stroke-width="1"/>
+            </pattern>
+          </defs>
+          <rect width="1200" height="200" fill="url(#cadGrid)" />
+          <!-- Isometric Wireframe Solids & Elevation Lines -->
+          <polygon points="880,35 960,75 960,155 880,195 800,155 800,75" fill="none" stroke="#2F81F7" stroke-width="1.2"/>
+          <line x1="880" y1="35" x2="880" y2="115" stroke="#2F81F7" stroke-width="1"/>
+          <line x1="800" y1="75" x2="880" y2="115" stroke="#2F81F7" stroke-width="1"/>
+          <line x1="960" y1="75" x2="880" y2="115" stroke="#2F81F7" stroke-width="1"/>
+          <line x1="880" y1="115" x2="880" y2="195" stroke="#2F81F7" stroke-width="1" stroke-dasharray="4 4"/>
+          <circle cx="1050" cy="100" r="56" fill="none" stroke="#8957E5" stroke-width="1" stroke-dasharray="5 5"/>
+          <line x1="40" y1="165" x2="720" y2="165" stroke="#434850" stroke-width="1"/>
+          <text x="48" y="156" fill="#6E7681" font-family="monospace" font-size="10">SHEET G001 // XELIME SPATIAL &amp; INFRASTRUCTURE CONTROL PLANE // ELEV +100.00'</text>
+        </svg>
+
+        <!-- Editable Open-to-Roles Status Badge -->
+        <button class="status-pill-banner" onclick="cycleStatusBadge()" title="Click to toggle availability status">
+          <span class="live-dot"></span>
+          <span id="heroStatusText">Open to Roles: CAD / BIM / Creative Technologist • Columbus, OH &amp; Hybrid/Remote</span>
+        </button>
+      </div>
+
+      <div class="hero-body">
+        <div class="hero-top-row">
+          <div class="avatar-wrap">
+            <span class="avatar-monogram">JH</span>
+            <span class="avatar-subtag">XELIME</span>
+            <span class="verified-badge" title="L1 Canonical Identity Verified">✓</span>
+          </div>
+
+          <div class="hero-actions">
+            <button class="btn" onclick="openEditDrawer()">Edit Bio &amp; Locks</button>
+            <button class="btn" onclick="sharePublicCard()">Share Public Card</button>
+            <button class="btn btn-emerald" onclick="syncAllSixSources()">Sync All 6 Sources</button>
+          </div>
+        </div>
+
+        <div class="identity-title-row">
+          <h1 class="identity-name" id="heroName">Jaime A. Hernandez</h1>
+          <span class="identity-handle" id="heroHandle">@jaime.xelime • XELIME Studio</span>
+          <span class="sync-pill" id="heroSyncPill">⚡ 84% Master Profile Sync</span>
+        </div>
+
+        <p class="identity-headline" id="heroHeadline">
+          CAD / BIM Drafter &amp; Creative Technologist | AutoCAD, Civil 3D, Revit, Three.js &amp; Full-Stack
+        </p>
+
+        <div class="identity-meta-row">
+          <span class="meta-item">📍 <span id="heroLocation">Columbus, OH (Hybrid / Remote)</span></span>
+          <span class="meta-item">🏢 Founder, XELIME Studio</span>
+          <span class="meta-item">🔒 L1 Precedence Guard Active</span>
+          <span class="meta-item">🕒 Last Unified Sync: <span id="heroLastSync" style="font-family: var(--font-mono); color: var(--text-primary);">Just now</span></span>
+        </div>
+
+        <!-- Social-Style Key Metrics Bar -->
+        <div class="metrics-bar">
+          <div class="metric-box" onclick="switchTopView('precedence')">
+            <div>
+              <div class="metric-val" id="metricPipelines">6</div>
+              <div class="metric-lbl">Connected Pipelines</div>
+            </div>
+            <span class="metric-tag">ACTIVE</span>
+          </div>
+          <div class="metric-box" onclick="switchFeedTab('skills')">
+            <div>
+              <div class="metric-val" id="metricSkills">14</div>
+              <div class="metric-lbl">Verified Skills</div>
+            </div>
+            <span class="metric-tag">GRAPH</span>
+          </div>
+          <div class="metric-box" onclick="switchFeedTab('notion')">
+            <div>
+              <div class="metric-val" id="metricNotion">9</div>
+              <div class="metric-lbl">Indexed Notion Docs</div>
+            </div>
+            <span class="metric-tag">FTS5 RAG</span>
+          </div>
+          <div class="metric-box" onclick="switchFeedTab('jobs')">
+            <div>
+              <div class="metric-val" id="metricJobs">12</div>
+              <div class="metric-lbl">Saved Jobs Matched</div>
+            </div>
+            <span class="metric-tag">86% FIT</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 1: SOCIAL PROFILE VIEW (Two-Column Sidebar + Feed) -->
+    <div id="view-social" class="social-grid">
+
+      <!-- LEFT STICKY SIDEBAR: About & Connected Stack -->
+      <aside class="sidebar-sticky">
+
+        <!-- Bio / Summary Card with Inline Edit & L1 Lock -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">About &amp; Positioning</span>
+            <button id="bioLockBtn" class="lock-badge" onclick="toggleBioLock()">🔒 L1 LOCKED</button>
+          </div>
+          <div id="bioDisplayWrap">
+            <p class="bio-text" id="sidebarBioText"></p>
+            <button class="btn btn-sm" style="width: 100%;" onclick="startInlineBioEdit()">Edit Summary Inline</button>
+          </div>
+          <div id="bioEditWrap" style="display: none;">
+            <textarea id="bioInlineTextarea" rows="4" class="bio-edit-area"></textarea>
+            <div style="display: flex; gap: 6px; justify-content: flex-end;">
+              <button class="btn btn-sm" onclick="cancelInlineBioEdit()">Cancel</button>
+              <button class="btn btn-primary btn-sm" onclick="saveInlineBioEdit()">Save L1 Bio</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Connected Data Sources (All 6 Pipelines) -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Connected Data Sources</span>
+            <span style="font-family: var(--font-mono); font-size: 10px; color: #56d364;">6/6 ONLINE</span>
+          </div>
+          <div class="source-list" id="sidebarSourcesList"></div>
+        </div>
+
+        <!-- Top Verified Skills (Click to Filter Feed) -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Top Verified Skills</span>
+            <span id="clearSkillFilterLink" style="display: none; font-size: 11px; color: #58a6ff; cursor: pointer;" onclick="filterBySkill(null)">Reset</span>
+          </div>
+          <p style="font-size: 11px; color: var(--text-secondary); margin-bottom: 10px;">
+            Click any skill pill to filter activity, projects, and job matches in the stream.
+          </p>
+          <div class="skill-list" id="sidebarSkillsList"></div>
+        </div>
+
+        <!-- Active Search Lanes -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Active Search Lanes</span>
+            <span style="font-family: var(--font-mono); font-size: 10px; color: var(--text-secondary);">Columbus / Remote</span>
+          </div>
+          <div class="lane-grid" id="sidebarLanesList"></div>
+        </div>
+
+      </aside>
+
+      <!-- MAIN CENTER SOCIAL STREAM -->
+      <main class="feed-column">
+
+        <!-- Post / Log Profile Update Composer -->
+        <div class="composer-card">
+          <div class="composer-top">
+            <div class="mini-avatar">JH</div>
+            <div class="composer-input-wrap">
+              <input type="text" id="composerTitle" class="composer-title-input" placeholder="Log a milestone, project artifact, or skill verification title..." />
+              <textarea id="composerBody" rows="2" class="composer-textarea" placeholder="Share technical details, CAD/BIM standards, or AI workflow insights to sync into your Master Profile..."></textarea>
+            </div>
+          </div>
+          <div class="composer-footer">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <select id="composerSource" class="composer-select" title="Select Source Provenance">
+                <option value="Manual Profile">Source: Manual Profile (L1)</option>
+                <option value="Notion & Knowledge">Source: Notion &amp; Knowledge (L4)</option>
+                <option value="Slate AI Chat">Source: Slate AI Chat (HITL)</option>
+                <option value="Skills Graph">Source: Skills Graph (L2)</option>
+              </select>
+              <input type="text" id="composerTags" class="composer-select" style="width: 190px;" placeholder="Tags: AutoCAD, Three.js..." />
+            </div>
+            <button class="btn btn-primary" onclick="publishProfilePost()">Post &amp; Sync to Profile</button>
+          </div>
+        </div>
+
+        <!-- Stream Tabs -->
+        <div class="feed-tabs" id="feedTabsBar">
+          <button class="feed-tab active" data-tab="all" onclick="switchFeedTab('all')">All Activity &amp; Proof</button>
+          <button class="feed-tab" data-tab="projects" onclick="switchFeedTab('projects')">Featured Projects &amp; Portfolio</button>
+          <button class="feed-tab" data-tab="experience" onclick="switchFeedTab('experience')">Experience &amp; Resume</button>
+          <button class="feed-tab" data-tab="notion" onclick="switchFeedTab('notion')">Notion &amp; Knowledge Pins</button>
+          <button class="feed-tab" data-tab="jobs" onclick="switchFeedTab('jobs')">Saved Jobs &amp; Fit</button>
+          <button class="feed-tab" data-tab="compiled" onclick="switchTopView('compiled')">Compiled AI Context ↗</button>
+        </div>
+
+        <!-- Active Skill Filter Indicator -->
+        <div id="activeSkillBanner" class="active-filter-banner" style="display: none;">
+          <span>Filtering profile stream by skill: <strong id="activeSkillBannerName"></strong></span>
+          <button class="btn btn-sm" onclick="filterBySkill(null)">Clear Filter</button>
+        </div>
+
+        <!-- Social Feed Posts Container -->
+        <div id="socialFeedList" style="display: flex; flex-direction: column; gap: 14px;"></div>
+
+      </main>
+    </div>
+
+    <!-- VIEW 2: COMPILED CONTEXT PACKET VIEW -->
+    <div id="view-compiled" style="display: none;">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px;">
+        <div>
+          <h2 style="font-size: 17px; font-weight: 700;">Compiled Context Packet (<code style="font-family: var(--font-mono); color: #58a6ff; font-size: 13px;">getCompiledProfile()</code>)</h2>
+          <p style="font-size: 12.5px; color: var(--text-secondary); margin-top: 2px;">
+            Every edit, pinned Notion doc, skill endorsement, or feed post updates this live context packet injected into Slate AI Chat and Cover Letter Builders.
+          </p>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn" onclick="copyCompiledPacket()">Copy Prompt + JSON</button>
+          <button class="btn btn-primary" onclick="switchTopView('social')">← Back to Social Profile</button>
+        </div>
+      </div>
+
+      <div class="two-col-equal">
+        <div class="code-panel">
+          <div class="code-panel-header">
+            <span style="color: #bc8cff; font-weight: 600;">SLATE AI SYSTEM PROMPT INJECTION</span>
+            <span id="compiledTokenCount" style="color: var(--text-secondary);">~1,380 tokens</span>
+          </div>
+          <pre class="code-pre" id="compiledPromptOutput"></pre>
+        </div>
+
+        <div class="code-panel">
+          <div class="code-panel-header">
+            <span style="color: #56d364; font-weight: 600;">CANONICAL MASTER PROFILE JSON</span>
+            <span style="color: var(--text-secondary);">master_profile.json</span>
+          </div>
+          <pre class="code-pre" id="compiledJsonOutput"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 3: SYSTEM SYNC & PRECEDENCE MATRIX VIEW -->
+    <div id="view-precedence" style="display: none;">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px;">
+        <div>
+          <h2 style="font-size: 17px; font-weight: 700;">6-Source Ingestion &amp; Authority Precedence Matrix</h2>
+          <p style="font-size: 12.5px; color: var(--text-secondary); margin-top: 2px;">
+            Defines how conflicting signals across Resume Parsers, Skills Graphs, Notion Pages, Saved Jobs, and Slate AI Chat resolve cleanly.
+          </p>
+        </div>
+        <button class="btn btn-primary" onclick="switchTopView('social')">← Back to Social Profile</button>
+      </div>
+
+      <div id="precedenceCardsContainer" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px;"></div>
+    </div>
+
+  </div>
+
+  <!-- SLIDE-OVER EDIT PROFILE DRAWER -->
+  <div id="editDrawerBackdrop" class="drawer-backdrop" onclick="if(event.target===this) closeEditDrawer()">
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <div>
+          <div style="font-size: 14px; font-weight: 700;">Edit Canonical Profile &amp; L1 Locks</div>
+          <div style="font-size: 11px; color: var(--text-secondary); font-family: var(--font-mono);">Manual ground truth overrides lower-tier parsers</div>
+        </div>
+        <button class="btn btn-sm" onclick="closeEditDrawer()">✕</button>
+      </div>
+
+      <div class="drawer-body">
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input type="text" id="drawerName" class="form-input" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Handle &amp; Studio</label>
+          <input type="text" id="drawerHandle" class="form-input" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            <span>Headline</span>
+            <label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer; color: #56d364;">
+              <input type="checkbox" id="drawerHeadlineLock" /> L1 Lock
+            </label>
+          </label>
+          <input type="text" id="drawerHeadline" class="form-input" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Location &amp; Work Mode</label>
+          <input type="text" id="drawerLocation" class="form-input" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Open-to-Roles Status Banner</label>
+          <input type="text" id="drawerStatus" class="form-input" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            <span>Summary / Bio</span>
+            <label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer; color: #56d364;">
+              <input type="checkbox" id="drawerBioLock" /> L1 Lock
+            </label>
+          </label>
+          <textarea id="drawerBio" rows="5" class="form-input" style="resize: vertical;"></textarea>
+        </div>
+      </div>
+
+      <div class="drawer-footer">
+        <button class="btn" onclick="closeEditDrawer()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveEditDrawer()">Save &amp; Recompile Profile</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION STACK -->
+  <div id="toastStack" class="toast-stack"></div>
+
+  <script>
+    // =========================================================================
+    // CANONICAL MASTER PROFILE STATE (Jaime A. Hernandez — XELIME / Slate OS)
+    // =========================================================================
+    const STATUS_OPTIONS = [
+      "Open to Roles: CAD / BIM / Creative Technologist • Columbus, OH & Hybrid/Remote",
+      "Active Build Mode: Slate OS & XELIME Spatial CAD Tooling • Columbus, OH",
+      "Available for AEC / BIM Technical Design & Full-Stack Spatial Contracts"
+    ];
+    let statusIdx = 0;
+
+    const profileState = {
+      topView: 'social',
+      feedTab: 'all',
+      selectedSkillFilter: null,
+      syncPercentage: 84,
+      identity: {
+        name: "Jaime A. Hernandez",
+        handle: "@jaime.xelime • XELIME Studio",
+        headline: "CAD / BIM Drafter & Creative Technologist | AutoCAD, Civil 3D, Revit, Three.js & Full-Stack",
+        headlineLocked: true,
+        location: "Columbus, OH (Hybrid / Remote)",
+        statusBanner: STATUS_OPTIONS[0],
+        bio: "Multidisciplinary CAD/BIM Drafter and Creative Technologist in Columbus, OH. Experienced in civil utility drafting, underground OSP fiber redlines, and multi-sheet architectural packages (EMH&T, Team Fishel), while building local-first 3D WebGL spatial tools and AI-orchestrated developer workspaces at XELIME Studio.",
+        bioLocked: true
+      },
+      sources: [
+        { id: 'src_manual', rank: 'L1', name: 'Manual Profile & Target Settings', status: 'LOCKED', count: '12 fields', color: '#2EA043', desc: 'Explicit ground truth overrides that prevent automated resume parsers from clobbering verified titles or bios.' },
+        { id: 'src_skills', rank: 'L2', name: 'Skills Graph (Career Launch)', status: 'VERIFIED', count: '14 nodes', color: '#2F81F7', desc: 'Weighted technical proficiency nodes linked to tangible CAD drawings, 3D models, and code repositories.' },
+        { id: 'src_resume', rank: 'L3', name: 'Resume Import Parser', status: 'SYNCED', count: '4 roles', color: '#D29922', desc: 'Structured PDF/DOCX work chronology staged through human-in-the-loop diff inspection.' },
+        { id: 'src_notion', rank: 'L4', name: 'Notion & E:\\slate Knowledge Base', status: 'INDEXED', count: '9 docs', color: '#8957E5', desc: 'Connected Notion pages and local markdown playbooks indexed via SQLite FTS5 for dynamic RAG retrieval.' },
+        { id: 'src_jobs', rank: 'L5', name: 'Saved Jobs & Columbus Feed', status: 'ACTIVE', count: '12 roles', color: '#2EA043', desc: 'Bookmarked job descriptions across Columbus & Remote feeding real-time match scoring and skill-gap detection.' },
+        { id: 'src_ai', rank: 'L6', name: 'Slate AI Chat Memory (HITL)', status: 'GUARDED', count: '5 insights', color: '#8957E5', desc: 'Conversational preferences and project milestones staged via L3 approval gates before mutating Master Profile.' }
+      ],
+      skills: [
+        { name: 'AutoCAD', level: 92, category: 'CAD & Civil', proof: 'EMH&T / Team Fishel + G001–R002 Sheets' },
+        { name: 'Civil 3D', level: 82, category: 'CAD & Civil', proof: 'OSP Fiber & Parcel Crossing Redlines' },
+        { name: 'Revit', level: 74, category: 'BIM', proof: 'BIM / Revit Transition Structural Models' },
+        { name: 'Three.js', level: 86, category: '3D & Spatial Web', proof: 'Browser 3D CAD & Spatial Viewer' },
+        { name: 'JavaScript', level: 88, category: 'Full-Stack', proof: 'Slate OS & Career Engine Architecture' },
+        { name: 'Blender', level: 80, category: '3D Modeling', proof: 'Architectural & Product Mockup Assets' },
+        { name: 'Unreal Engine', level: 66, category: 'Real-Time 3D', proof: 'Interactive Architectural Visualization' }
+      ],
+      searchLanes: [
+        { id: 'lane_a', label: 'Lane A: Print & Sign Production Art', active: true },
+        { id: 'lane_b', label: 'Lane B: CAD & Spatial Drafting', active: true },
+        { id: 'lane_c', label: 'Lane C: 3D Modeling & Blender', active: true },
+        { id: 'lane_d', label: 'Lane D: AEC / BIM Remote Support', active: true }
+      ],
+      posts: [
+        {
+          id: 'post_showcase_1',
+          category: 'projects',
+          sourceLabel: 'Notion & E:\\slate KB',
+          sourceClass: 'tag-notion',
+          sourceBadge: 'L4',
+          sourceColor: '#8957E5',
+          timestamp: 'Pinned Showcase • Indexed from Notion & E:\\slate',
+          headline: 'XELIME Studio & Slate OS — Local-First Workspace & MCP Control Plane',
+          body: 'Architected a local-first engineering workstation unifying live job telemetry, 3D spatial CAD inspection, SQLite FTS5 knowledge indexing, and multi-provider AI orchestration with strict human-in-the-loop (HITL) approval gates.',
+          pinnedToAi: true,
+          tags: ['JavaScript', 'Three.js', 'AutoCAD', 'SQLite FTS5', 'MCP'],
+          embedType: 'showcase',
+          stats: [
+            { label: 'Connected Modules', val: '6 Unified Pipelines' },
+            { label: 'Context Engine', val: 'Deterministic JSON/RAG' },
+            { label: 'Execution Guard', val: 'L3 HITL Approval' }
+          ]
+        },
+        {
+          id: 'post_exp_1',
+          category: 'experience',
+          sourceLabel: 'Resume Import + Manual Profile',
+          sourceClass: 'tag-resume',
+          sourceBadge: 'L1/L3',
+          sourceColor: '#D29922',
+          timestamp: 'Verified Chronology • Columbus, OH',
+          headline: 'CAD Drafter — EMH&T & Team Fishel (Civil & Underground Utilities)',
+          body: 'Delivered high-accuracy civil engineering drawings, outside plant (OSP) fiber routing plans, and municipal permit sheet sets across Central Ohio infrastructure projects.',
+          pinnedToAi: true,
+          tags: ['AutoCAD', 'Civil 3D', 'OSP Utilities', 'QA Detailing'],
+          embedType: 'bullets',
+          bullets: [
+            'Drafted underground utility and fiber optic placement alignments across parcel boundary crossings and right-of-way corridors.',
+            'Executed redline revisions, bore profile cross-checks, and strict municipal CAD layer/titleblock QA standards.',
+            'Collaborated with field engineers and permitting leads to resolve utility conflicts prior to construction release.'
+          ]
+        },
+        {
+          id: 'post_skills_1',
+          category: 'projects',
+          sourceLabel: 'Skills Graph Telemetry',
+          sourceClass: 'tag-skills',
+          sourceBadge: 'L2',
+          sourceColor: '#2F81F7',
+          timestamp: 'Skill Graph Milestone • Updated 18m ago',
+          headline: 'Skill Graph Milestone: Weighted Role Coverage reached 72% for BIM & Infra Lead',
+          body: 'Cross-referencing verified AutoCAD, Civil 3D, Revit, and Three.js nodes against 12 saved Columbus & Hybrid roles boosted weighted coverage by +14% this week.',
+          pinnedToAi: false,
+          tags: ['Revit', 'Civil 3D', 'AutoCAD', 'Three.js'],
+          embedType: 'skillMilestone',
+          targetSkill: 'Revit',
+          coveragePct: 72
+        },
+        {
+          id: 'post_notion_1',
+          category: 'notion',
+          sourceLabel: 'Notion Connected Pages',
+          sourceClass: 'tag-notion',
+          sourceBadge: 'L4',
+          sourceColor: '#8957E5',
+          timestamp: 'Knowledge Pin • notion://xelime/osp-sheet-standards',
+          headline: 'Underground Utilities / OSP & Architectural Sheet Index Standards (G001–R002)',
+          body: 'Structured technical reference linking multi-sheet residential/commercial architectural sets (General Notes G001 through Roof Framing R002) with utility redline QA checklists.',
+          pinnedToAi: true,
+          tags: ['AutoCAD', 'Revit', 'Sheet Index', 'Documentation'],
+          embedType: 'snippet',
+          expanded: false,
+          snippet: 'SHEET INDEX & QA PROTOCOL: G001 General Notes & Symbols -> C101 Site & Utility Plan -> A101 Floor Plans -> S201 Structural Cross-Check -> R002 Roof Framing. All OSP crossings require verified depth callouts and parcel boundary ties.'
+        },
+        {
+          id: 'post_ai_1',
+          category: 'notion',
+          sourceLabel: 'Slate AI Chat Memory',
+          sourceClass: 'tag-ai',
+          sourceBadge: 'HITL',
+          sourceColor: '#8957E5',
+          timestamp: 'Learned Preference • Slate AI Session Memory',
+          headline: 'Slate AI Learned Preference: Strict HITL Approval Gates & Minimalist Dark-Graphite UI',
+          body: 'Captured from conversational feedback: Slate AI must never auto-overwrite L1 manual profile fields or execute external mutations without staging a compact diff card for explicit user approval.',
+          pinnedToAi: true,
+          tags: ['Slate AI', 'JavaScript', 'HITL Guardrails'],
+          embedType: 'hitlToggle',
+          hitlApproved: true
+        },
+        {
+          id: 'post_job_1',
+          category: 'jobs',
+          sourceLabel: 'Saved Jobs & Columbus Feed',
+          sourceClass: 'tag-jobs',
+          sourceBadge: 'L5',
+          sourceColor: '#2EA043',
+          timestamp: 'High-Fit Role Match • Columbus, OH (Hybrid)',
+          headline: 'Matched Role: BIM / CAD Technical Designer — Austin Infrastructure Group',
+          body: 'Strong alignment across AutoCAD, Civil 3D, Revit transition workflows, and spatial QA cross-checking. Tailored application packet ready for compilation.',
+          pinnedToAi: false,
+          tags: ['AutoCAD', 'Civil 3D', 'Revit', 'Blueprint QA'],
+          embedType: 'jobMatch',
+          fitPct: 86,
+          payRange: '$82,000 – $96,000/yr',
+          packetGenerated: false
+        }
+      ]
+    };
+
+    // =========================================================================
+    // RENDER PIPELINE
+    // =========================================================================
+    function renderAll() {
+      renderHero();
+      renderSidebar();
+      renderFeed();
+      renderCompiledView();
+      renderPrecedenceView();
+    }
+
+    function renderHero() {
+      const id = profileState.identity;
+      document.getElementById('heroName').textContent = id.name;
+      document.getElementById('heroHandle').textContent = id.handle;
+      document.getElementById('heroHeadline').textContent = id.headline;
+      document.getElementById('heroLocation').textContent = id.location;
+      document.getElementById('heroStatusText').textContent = id.statusBanner;
+      document.getElementById('heroSyncPill').textContent = `⚡ ${profileState.syncPercentage}% Master Profile Sync`;
+
+      document.getElementById('metricPipelines').textContent = profileState.sources.length;
+      document.getElementById('metricSkills').textContent = profileState.skills.length + 7; // 7 primary + 7 secondary nodes
+      document.getElementById('metricNotion').textContent = 9 + profileState.posts.filter(p => p.pinnedToAi).length - 4;
+      document.getElementById('metricJobs').textContent = 12;
+    }
+
+    function renderSidebar() {
+      // Bio & L1 Lock
+      document.getElementById('sidebarBioText').textContent = profileState.identity.bio;
+      const lockBtn = document.getElementById('bioLockBtn');
+      if (profileState.identity.bioLocked) {
+        lockBtn.textContent = '🔒 L1 LOCKED';
+        lockBtn.classList.remove('unlocked');
+      } else {
+        lockBtn.textContent = '🔓 UNLOCKED';
+        lockBtn.classList.add('unlocked');
+      }
+
+      // Connected Data Sources
+      const sourcesEl = document.getElementById('sidebarSourcesList');
+      sourcesEl.innerHTML = profileState.sources.map(src => `
+        <div class="source-row" title="${escapeHtml(src.desc)}">
+          <div class="source-left">
+            <span class="source-dot" style="background: ${src.color};"></span>
+            <span class="source-name">${escapeHtml(src.name)}</span>
+          </div>
+          <span class="source-count">${escapeHtml(src.count)}</span>
+        </div>
+      `).join('');
+
+      // Top Verified Skills
+      const skillsEl = document.getElementById('sidebarSkillsList');
+      const clearLink = document.getElementById('clearSkillFilterLink');
+      clearLink.style.display = profileState.selectedSkillFilter ? 'inline' : 'none';
+
+      skillsEl.innerHTML = profileState.skills.map(sk => {
+        const isSelected = profileState.selectedSkillFilter === sk.name;
+        return `
+          <div class="skill-item ${isSelected ? 'selected' : ''}" onclick="filterBySkill('${escapeHtml(sk.name)}')">
+            <div class="skill-top">
+              <span class="skill-name">${escapeHtml(sk.name)}</span>
+              <span class="skill-pct">${sk.level}%</span>
+            </div>
+            <div class="skill-track">
+              <div class="skill-fill" style="width: ${sk.level}%;"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Active Search Lanes
+      const lanesEl = document.getElementById('sidebarLanesList');
+      lanesEl.innerHTML = profileState.searchLanes.map(lane => `
+        <div class="lane-pill ${lane.active ? 'active' : 'inactive'}" onclick="toggleLane('${lane.id}')">
+          <span>${escapeHtml(lane.label)}</span>
+          <span style="font-family: var(--font-mono); font-size: 10px; color: ${lane.active ? '#58a6ff' : 'var(--text-secondary)'};">
+            ${lane.active ? 'ACTIVE' : 'PAUSED'}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    function renderFeed() {
+      const feedEl = document.getElementById('socialFeedList');
+      const banner = document.getElementById('activeSkillBanner');
+      const bannerName = document.getElementById('activeSkillBannerName');
+
+      if (profileState.selectedSkillFilter) {
+        banner.style.display = 'flex';
+        bannerName.textContent = profileState.selectedSkillFilter;
+      } else {
+        banner.style.display = 'none';
+      }
+
+      // Filter posts by active tab and optional skill filter
+      const filteredPosts = profileState.posts.filter(post => {
+        const tabMatch = profileState.feedTab === 'all' || post.category === profileState.feedTab;
+        const skillMatch = !profileState.selectedSkillFilter ||
+          post.tags.some(t => t.toLowerCase().includes(profileState.selectedSkillFilter.toLowerCase())) ||
+          post.headline.toLowerCase().includes(profileState.selectedSkillFilter.toLowerCase()) ||
+          post.body.toLowerCase().includes(profileState.selectedSkillFilter.toLowerCase());
+        return tabMatch && skillMatch;
+      });
+
+      if (filteredPosts.length === 0) {
+        feedEl.innerHTML = `
+          <div class="card" style="text-align: center; padding: 32px 16px;">
+            <div style="font-weight: 600; margin-bottom: 4px;">No profile activity matches this filter</div>
+            <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 12px;">Clear the skill or tab filter to view all connected proof across your 6 pipelines.</div>
+            <button class="btn btn-primary btn-sm" onclick="resetFeedFilters()">Reset Filters</button>
+          </div>
+        `;
+        return;
+      }
+
+      feedEl.innerHTML = filteredPosts.map(post => {
+        let embedHtml = '';
+
+        if (post.embedType === 'showcase' && post.stats) {
+          embedHtml = `
+            <div class="post-embed">
+              <div class="embed-metrics-grid">
+                ${post.stats.map(st => `
+                  <div class="embed-stat">
+                    <div class="embed-stat-label">${escapeHtml(st.label)}</div>
+                    <div class="embed-stat-val">${escapeHtml(st.val)}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        } else if (post.embedType === 'bullets' && post.bullets) {
+          embedHtml = `
+            <div class="post-embed">
+              <ul class="bullet-list">
+                ${post.bullets.map(b => `<li>${escapeHtml(b)}</li>`).join('')}
+              </ul>
+            </div>
+          `;
+        } else if (post.embedType === 'skillMilestone') {
+          const skObj = profileState.skills.find(s => s.name === post.targetSkill) || profileState.skills[2];
+          embedHtml = `
+            <div class="post-embed" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+              <div>
+                <div style="font-size: 11px; font-family: var(--font-mono); color: var(--text-secondary);">ACTIVE SKILL NODE</div>
+                <div style="font-size: 13px; font-weight: 700; color: #58a6ff;">${escapeHtml(skObj.name)} — ${skObj.level}% Proficiency</div>
+                <div style="font-size: 11px; color: var(--text-secondary);">Proof: ${escapeHtml(skObj.proof)}</div>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="endorseSkill('${escapeHtml(skObj.name)}')">+ Endorse &amp; Boost (+3%)</button>
+            </div>
+          `;
+        } else if (post.embedType === 'snippet') {
+          embedHtml = `
+            <div class="post-embed">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: ${post.expanded ? '8px' : '0'};">
+                <span style="font-family: var(--font-mono); font-size: 11px; color: #bc8cff;">Indexed Knowledge Chunk (SQLite FTS5)</span>
+                <button class="btn btn-sm" onclick="toggleSnippetExpand('${post.id}')">${post.expanded ? 'Collapse Preview' : 'Expand Snippet Preview'}</button>
+              </div>
+              ${post.expanded ? `<div class="snippet-box">${escapeHtml(post.snippet)}</div>` : ''}
+            </div>
+          `;
+        } else if (post.embedType === 'hitlToggle') {
+          embedHtml = `
+            <div class="post-embed" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+              <div style="font-size: 12px;">
+                <strong>HITL Rule Status:</strong>
+                <span style="font-family: var(--font-mono); color: ${post.hitlApproved ? '#56d364' : '#e3b341'};">
+                  ${post.hitlApproved ? 'APPROVED & ACTIVE IN SYSTEM PROMPT' : 'DISMISSED FROM CONTEXT'}
+                </span>
+              </div>
+              <button class="btn btn-sm ${post.hitlApproved ? 'btn-emerald' : ''}" onclick="toggleHitlMemory('${post.id}')">
+                ${post.hitlApproved ? '✓ Approved (Click to Dismiss)' : 'Approve Rule'}
+              </button>
+            </div>
+          `;
+        } else if (post.embedType === 'jobMatch') {
+          embedHtml = `
+            <div class="post-embed">
+              <div class="fit-bar-wrap">
+                <div>
+                  <div style="font-size: 12px; font-weight: 600;">Compensation &amp; Track: <span style="color: #56d364; font-family: var(--font-mono);">${escapeHtml(post.payRange)}</span></div>
+                  <div style="font-size: 11px; color: var(--text-secondary);">Matched via Skills Graph + Columbus Job Feed</div>
+                </div>
+                <span class="fit-badge">${post.fitPct}% Fit Score</span>
+              </div>
+              <div style="display: flex; justify-content: flex-end;">
+                <button class="btn btn-sm ${post.packetGenerated ? 'btn-emerald' : 'btn-primary'}" onclick="generateTailoredPacket('${post.id}')">
+                  ${post.packetGenerated ? '✓ Tailored Application Packet Staged' : 'Generate Tailored Packet'}
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <article class="post-card ${post.pinnedToAi ? 'pinned-ai' : ''}">
+            <div class="post-header">
+              <div class="post-author-block">
+                <div class="post-source-icon" style="background: ${post.sourceColor}22; border: 1px solid ${post.sourceColor}55; color: ${post.sourceColor};">
+                  ${escapeHtml(post.sourceBadge)}
+                </div>
+                <div>
+                  <div class="post-meta-title">Jaime A. Hernandez <span style="font-weight: 400; color: var(--text-secondary);">• @jaime.xelime</span></div>
+                  <div class="post-meta-sub">${escapeHtml(post.timestamp)}</div>
+                </div>
+              </div>
+              <span class="source-tag ${post.sourceClass}">${escapeHtml(post.sourceLabel)}</span>
+            </div>
+
+            <h3 class="post-headline">${escapeHtml(post.headline)}</h3>
+            <p class="post-body">${escapeHtml(post.body)}</p>
+
+            ${embedHtml}
+
+            <div class="tag-row">
+              ${post.tags.map(tag => {
+                const isKnownSkill = profileState.skills.some(s => s.name.toLowerCase() === tag.toLowerCase());
+                return `<span class="tech-chip ${isKnownSkill ? 'matched' : ''}" style="cursor: pointer;" onclick="filterBySkill('${escapeHtml(tag)}')">#${escapeHtml(tag)}</span>`;
+              }).join('')}
+            </div>
+
+            <div class="post-footer">
+              <div class="post-footer-left">
+                <button class="btn btn-sm ${post.pinnedToAi ? 'btn-purple' : ''}" onclick="togglePinToAi('${post.id}')">
+                  ${post.pinnedToAi ? '📌 Pinned in Slate AI Context' : 'Pin to AI Context'}
+                </button>
+              </div>
+              <div class="post-footer-right">
+                <span style="font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary);">
+                  ${post.pinnedToAi ? 'Included in getCompiledProfile()' : 'Stored in Archive'}
+                </span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function buildCompiledData() {
+      const id = profileState.identity;
+      const pinnedPosts = profileState.posts.filter(p => p.pinnedToAi);
+      const activeLanes = profileState.searchLanes.filter(l => l.active).map(l => l.label);
+
+      const jsonObj = {
+        schema: "canonical-master-profile-v2.5",
+        profile_sync: `${profileState.syncPercentage}%`,
+        layer1_identity: {
+          name: id.name,
+          handle: id.handle,
+          headline: id.headline,
+          location: id.location,
+          status: id.statusBanner,
+          bio: id.bio,
+          l1_locks: {
+            headline_locked: id.headlineLocked,
+            bio_locked: id.bioLocked
+          }
+        },
+        layer2_verified_skills: profileState.skills.map(s => ({
+          name: s.name,
+          proficiency: `${s.level}%`,
+          category: s.category,
+          proof: s.proof
+        })),
+        layer3_pinned_knowledge_and_proof: pinnedPosts.map(p => ({
+          id: p.id,
+          source: p.sourceLabel,
+          headline: p.headline,
+          tags: p.tags
+        })),
+        layer4_market_intent: {
+          active_search_lanes: activeLanes,
+          saved_jobs_matched: 12
+        }
+      };
+
+      const jsonStr = JSON.stringify(jsonObj, null, 2);
+      const promptStr = `[SLATE OS • CANONICAL MASTER PROFILE PACKET]
+IDENTITY: ${id.name} (${id.handle}) | ${id.location}
+STATUS: ${id.statusBanner}
+HEADLINE [L1 LOCK=${id.headlineLocked}]: ${id.headline}
+BIO [L1 LOCK=${id.bioLocked}]: ${id.bio}
+
+[VERIFIED SKILLS GRAPH]
+${profileState.skills.map(s => `• ${s.name}: ${s.level}% (${s.proof})`).join('\n')}
+
+[PINNED PORTFOLIO, NOTION & AI MEMORY PROOF (${pinnedPosts.length} ITEMS)]
+${pinnedPosts.map(p => `• [${p.sourceLabel}] ${p.headline}: ${p.body}`).join('\n')}
+
+[ACTIVE SEARCH LANES]
+${activeLanes.map(l => `✓ ${l}`).join(' | ')}`;
+
+      return { jsonStr, promptStr, tokens: Math.round((jsonStr.length + promptStr.length) / 4.2) };
+    }
+
+    function renderCompiledView() {
+      const compiled = buildCompiledData();
+      document.getElementById('compiledPromptOutput').textContent = compiled.promptStr;
+      document.getElementById('compiledJsonOutput').textContent = compiled.jsonStr;
+      document.getElementById('compiledTokenCount').textContent = `~${compiled.tokens.toLocaleString()} tokens`;
+    }
+
+    function renderPrecedenceView() {
+      const container = document.getElementById('precedenceCardsContainer');
+      container.innerHTML = profileState.sources.map((src, idx) => `
+        <div class="card" style="display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
+          <div>
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+              <span style="font-family: var(--font-mono); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: ${src.color}22; border: 1px solid ${src.color}55; color: ${src.color};">
+                RANK #${idx + 1} • ${src.rank}
+              </span>
+              <span style="font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary);">${src.status} (${src.count})</span>
+            </div>
+            <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 6px;">${escapeHtml(src.name)}</h3>
+            <p style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.5;">${escapeHtml(src.desc)}</p>
+          </div>
+          <div style="padding-top: 8px; border-top: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 11px;">
+            <span style="color: #56d364;">● Pipeline Healthy</span>
+            <button class="btn btn-sm" onclick="showToast('Verified ${escapeHtml(src.name)} schema integrity', '#2F81F7')">Verify Schema</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // INTERACTIONS & ACTIONS
+    // =========================================================================
+    function switchTopView(viewName) {
+      profileState.topView = viewName;
+      document.getElementById('view-social').style.display = viewName === 'social' ? 'grid' : 'none';
+      document.getElementById('view-compiled').style.display = viewName === 'compiled' ? 'block' : 'none';
+      document.getElementById('view-precedence').style.display = viewName === 'precedence' ? 'block' : 'none';
+
+      ['social', 'compiled', 'precedence'].forEach(v => {
+        const el = document.getElementById(`nav-${v}`);
+        if (el) el.classList.toggle('active', v === viewName);
+      });
+
+      if (viewName === 'compiled') renderCompiledView();
+      if (viewName === 'precedence') renderPrecedenceView();
+    }
+
+    function switchFeedTab(tabName) {
+      if (profileState.topView !== 'social') switchTopView('social');
+      profileState.feedTab = tabName;
+      document.querySelectorAll('.feed-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      renderFeed();
+    }
+
+    function filterBySkill(skillName) {
+      if (profileState.topView !== 'social') switchTopView('social');
+      if (profileState.selectedSkillFilter === skillName) {
+        profileState.selectedSkillFilter = null;
+      } else {
+        profileState.selectedSkillFilter = skillName;
+      }
+      renderSidebar();
+      renderFeed();
+    }
+
+    function resetFeedFilters() {
+      profileState.feedTab = 'all';
+      profileState.selectedSkillFilter = null;
+      document.querySelectorAll('.feed-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === 'all');
+      });
+      renderSidebar();
+      renderFeed();
+    }
+
+    function cycleStatusBadge() {
+      statusIdx = (statusIdx + 1) % STATUS_OPTIONS.length;
+      profileState.identity.statusBanner = STATUS_OPTIONS[statusIdx];
+      renderHero();
+      renderCompiledView();
+      showToast('Updated availability status banner', '#2EA043');
+    }
+
+    function toggleBioLock() {
+      profileState.identity.bioLocked = !profileState.identity.bioLocked;
+      renderSidebar();
+      renderCompiledView();
+      showToast(
+        profileState.identity.bioLocked ? 'L1 Lock enabled on Summary Bio' : 'L1 Lock released on Summary Bio',
+        profileState.identity.bioLocked ? '#2EA043' : '#D29922'
+      );
+    }
+
+    function startInlineBioEdit() {
+      document.getElementById('bioDisplayWrap').style.display = 'none';
+      document.getElementById('bioEditWrap').style.display = 'block';
+      document.getElementById('bioInlineTextarea').value = profileState.identity.bio;
+    }
+
+    function cancelInlineBioEdit() {
+      document.getElementById('bioEditWrap').style.display = 'none';
+      document.getElementById('bioDisplayWrap').style.display = 'block';
+    }
+
+    function saveInlineBioEdit() {
+      const val = document.getElementById('bioInlineTextarea').value.trim();
+      if (val) {
+        profileState.identity.bio = val;
+        profileState.identity.bioLocked = true;
+      }
+      cancelInlineBioEdit();
+      renderSidebar();
+      renderCompiledView();
+      showToast('Saved & L1-locked Summary Bio', '#2EA043');
+    }
+
+    function toggleLane(laneId) {
+      const lane = profileState.searchLanes.find(l => l.id === laneId);
+      if (lane) {
+        lane.active = !lane.active;
+        renderSidebar();
+        renderCompiledView();
+        showToast(`${lane.label} set to ${lane.active ? 'ACTIVE' : 'PAUSED'}`, '#2F81F7');
+      }
+    }
+
+    function endorseSkill(skillName) {
+      const sk = profileState.skills.find(s => s.name === skillName);
+      if (sk) {
+        sk.level = Math.min(100, sk.level + 3);
+        profileState.syncPercentage = Math.min(99, profileState.syncPercentage + 1);
+        renderHero();
+        renderSidebar();
+        renderFeed();
+        renderCompiledView();
+        showToast(`Endorsed ${skillName} (${sk.level}%) & updated Master Profile`, '#2F81F7');
+      }
+    }
+
+    function toggleSnippetExpand(postId) {
+      const post = profileState.posts.find(p => p.id === postId);
+      if (post) {
+        post.expanded = !post.expanded;
+        renderFeed();
+      }
+    }
+
+    function toggleHitlMemory(postId) {
+      const post = profileState.posts.find(p => p.id === postId);
+      if (post) {
+        post.hitlApproved = !post.hitlApproved;
+        post.pinnedToAi = post.hitlApproved;
+        renderHero();
+        renderFeed();
+        renderCompiledView();
+        showToast(post.hitlApproved ? 'Approved Slate AI memory rule' : 'Dismissed rule from AI context', '#8957E5');
+      }
+    }
+
+    function generateTailoredPacket(postId) {
+      const post = profileState.posts.find(p => p.id === postId);
+      if (post && !post.packetGenerated) {
+        post.packetGenerated = true;
+        renderFeed();
+        showToast('Compiled tailored CV + Cover Letter packet for Austin Infrastructure Group', '#2EA043');
+      }
+    }
+
+    function togglePinToAi(postId) {
+      const post = profileState.posts.find(p => p.id === postId);
+      if (post) {
+        post.pinnedToAi = !post.pinnedToAi;
+        renderHero();
+        renderFeed();
+        renderCompiledView();
+        showToast(
+          post.pinnedToAi ? 'Pinned post into Slate AI Compiled Context' : 'Unpinned post from Slate AI Context',
+          '#8957E5'
+        );
+      }
+    }
+
+    function publishProfilePost() {
+      const titleInput = document.getElementById('composerTitle');
+      const bodyInput = document.getElementById('composerBody');
+      const sourceSelect = document.getElementById('composerSource');
+      const tagsInput = document.getElementById('composerTags');
+
+      const headline = titleInput.value.trim();
+      const body = bodyInput.value.trim();
+      if (!headline || !body) {
+        showToast('Enter both a milestone title and description to post', '#D29922');
+        return;
+      }
+
+      const sourceVal = sourceSelect.value;
+      const sourceMeta = {
+        'Manual Profile': { cls: 'tag-manual', badge: 'L1', color: '#2EA043', cat: 'experience' },
+        'Notion & Knowledge': { cls: 'tag-notion', badge: 'L4', color: '#8957E5', cat: 'notion' },
+        'Slate AI Chat': { cls: 'tag-ai', badge: 'HITL', color: '#8957E5', cat: 'notion' },
+        'Skills Graph': { cls: 'tag-skills', badge: 'L2', color: '#2F81F7', cat: 'projects' }
+      }[sourceVal] || { cls: 'tag-manual', badge: 'L1', color: '#2EA043', cat: 'projects' };
+
+      const parsedTags = tagsInput.value
+        .split(',')
+        .map(t => t.trim())
+        .filter(Boolean);
+      if (parsedTags.length === 0) parsedTags.push('XELIME', 'Slate OS');
+
+      profileState.posts.unshift({
+        id: 'post_' + Date.now(),
+        category: sourceMeta.cat,
+        sourceLabel: sourceVal,
+        sourceClass: sourceMeta.cls,
+        sourceBadge: sourceMeta.badge,
+        sourceColor: sourceMeta.color,
+        timestamp: 'Just now • Logged via Canonical Profile Composer',
+        headline,
+        body,
+        pinnedToAi: true,
+        tags: parsedTags,
+        embedType: 'none'
+      });
+
+      profileState.syncPercentage = Math.min(99, profileState.syncPercentage + 2);
+      titleInput.value = '';
+      bodyInput.value = '';
+      tagsInput.value = '';
+
+      renderHero();
+      renderFeed();
+      renderCompiledView();
+      showToast('Published milestone & synced to Master Profile JSON', '#2EA043');
+    }
+
+    function simulateAiChatUpdate() {
+      profileState.posts.unshift({
+        id: 'post_ai_' + Date.now(),
+        category: 'notion',
+        sourceLabel: 'Slate AI Chat Memory',
+        sourceClass: 'tag-ai',
+        sourceBadge: 'HITL',
+        sourceColor: '#8957E5',
+        timestamp: 'Just now • Captured from Slate AI Session',
+        headline: 'Slate AI Learned Milestone: Automated Local Scan-to-Folder & Metadata Pipeline',
+        body: 'Extracted from active Slate AI conversation: Built a local WIA/HP scanner watcher and structured metadata extractor feeding the Career Engine knowledge index.',
+        pinnedToAi: true,
+        tags: ['JavaScript', 'Automation', 'Slate AI', 'SQLite FTS5'],
+        embedType: 'hitlToggle',
+        hitlApproved: true
+      });
+      profileState.syncPercentage = Math.min(99, profileState.syncPercentage + 2);
+      if (profileState.topView !== 'social') switchTopView('social');
+      renderHero();
+      renderFeed();
+      renderCompiledView();
+      showToast('Simulated Slate AI Chat memory update added to top of stream', '#8957E5');
+    }
+
+    function syncAllSixSources() {
+      profileState.syncPercentage = Math.min(99, profileState.syncPercentage + 1);
+      document.getElementById('heroLastSync').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      renderHero();
+      renderCompiledView();
+      showToast('Synchronized all 6 pipelines (Manual, Skills, Resume, Notion, Jobs, Slate AI)', '#2EA043');
+    }
+
+    function sharePublicCard() {
+      const shareText = `${profileState.identity.name} (${profileState.identity.handle}) — ${profileState.identity.headline} | ${profileState.identity.location}`;
+      copyTextToClipboard(shareText);
+      showToast('Copied shareable public profile card summary to clipboard', '#2F81F7');
+    }
+
+    function copyCompiledPacket() {
+      const compiled = buildCompiledData();
+      copyTextToClipboard(compiled.promptStr + '\n\n' + compiled.jsonStr);
+      showToast('Copied Slate AI System Prompt & JSON to clipboard', '#2F81F7');
+    }
+
+    function exportProfileJSON() {
+      const compiled = buildCompiledData();
+      const blob = new Blob([compiled.jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'jaime_hernandez_canonical_profile.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Exported jaime_hernandez_canonical_profile.json', '#2EA043');
+    }
+
+    // Slide-Over Edit Drawer
+    function openEditDrawer() {
+      const id = profileState.identity;
+      document.getElementById('drawerName').value = id.name;
+      document.getElementById('drawerHandle').value = id.handle;
+      document.getElementById('drawerHeadline').value = id.headline;
+      document.getElementById('drawerHeadlineLock').checked = id.headlineLocked;
+      document.getElementById('drawerLocation').value = id.location;
+      document.getElementById('drawerStatus').value = id.statusBanner;
+      document.getElementById('drawerBio').value = id.bio;
+      document.getElementById('drawerBioLock').checked = id.bioLocked;
+
+      document.getElementById('editDrawerBackdrop').classList.add('open');
+    }
+
+    function closeEditDrawer() {
+      document.getElementById('editDrawerBackdrop').classList.remove('open');
+    }
+
+    function saveEditDrawer() {
+      const id = profileState.identity;
+      id.name = document.getElementById('drawerName').value.trim() || id.name;
+      id.handle = document.getElementById('drawerHandle').value.trim() || id.handle;
+      id.headline = document.getElementById('drawerHeadline').value.trim() || id.headline;
+      id.headlineLocked = document.getElementById('drawerHeadlineLock').checked;
+      id.location = document.getElementById('drawerLocation').value.trim() || id.location;
+      id.statusBanner = document.getElementById('drawerStatus').value.trim() || id.statusBanner;
+      id.bio = document.getElementById('drawerBio').value.trim() || id.bio;
+      id.bioLocked = document.getElementById('drawerBioLock').checked;
+
+      closeEditDrawer();
+      renderAll();
+      showToast('Updated Canonical Profile & L1 Precedence Locks', '#2EA043');
+    }
+
+    // Utilities
+    function copyTextToClipboard(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+
+    function showToast(msg, accentColor = '#2F81F7') {
+      const stack = document.getElementById('toastStack');
+      const el = document.createElement('div');
+      el.className = 'toast-item';
+      el.style.borderColor = accentColor;
+      el.innerHTML = `<span style="width:7px;height:7px;border-radius:50%;background:${accentColor};flex-shrink:0;"></span><span>${escapeHtml(msg)}</span>`;
+      stack.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        el.style.transition = 'all 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    window.addEventListener('DOMContentLoaded', renderAll);
+  </script>
+</body>
+</html>

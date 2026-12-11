@@ -3,259 +3,1042 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Settings Prototype</title>
+<title>Career Engine Settings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-/* Settings prototype: registry-driven sections, validation, dirty state, reset, export without secrets.
-   The API setup section applies right away (it talks to the server), so it sits outside the save bar. */
 :root {
   color-scheme: dark;
-  --bg: #0b0b0c; --panel: #141415; --panel-2: #1b1b1d; --line: #27272a;
-  --ink: #f3f3f4; --ink-2: #a8a8af; --ink-3: #81818a;
-  --accent: #3fa2f2; --good: #5dd3a6; --warn: #f2b84b; --bad: #ff7b6e;
-  --font: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --mono: "Geist Mono", ui-monospace, Menlo, monospace;
+  --bg: #111215;
+  --panel: #18191e;
+  --panel-2: #202228;
+  --hover: #272a32;
+  --line: #282b34;
+  --line-strong: #373c49;
+  --ink: #e8eaf0;
+  --ink-2: #a3abb9;
+  --ink-3: #828b9c;
+  --accent: #2e6ff2;
+  --accent-hover: #3b82f6;
+  --accent-soft: rgba(46, 111, 242, 0.14);
+  --accent-text: #80b3ff;
+  --good: #34d399;
+  --warn: #f59e0b;
+  --bad: #f87171;
+  --info: #60a5fa;
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-body: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
+
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--font); padding: 20px 16px 60px; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 13.5px/1.45 var(--font-body);
+  letter-spacing: 0.005em;
+  -webkit-font-smoothing: antialiased;
+}
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
-button:disabled { cursor: default; }
+button:disabled { cursor: default; opacity: 0.45; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 [hidden] { display: none !important; }
 
-.wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 16px; }
-header.top { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
-header.top h1 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
-.sub { color: var(--ink-3); font-size: 13px; }
-.status { font-size: 12.5px; color: var(--ink-3); display: flex; gap: 8px; align-items: center; }
-.status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); }
-.status.ok::before { background: var(--good); }
-.status.dirty::before { background: var(--warn); }
-.status.err::before { background: var(--bad); }
+/* Subtle Graphite scrollbars */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: #2c303a; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #3b404e; }
 
-.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.search { flex: 1 1 240px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; height: 38px; padding: 0 12px; }
-.btn { height: 36px; border: 0; border-radius: 10px; background: var(--ink); color: #0b0b0c; font-weight: 600; padding: 0 14px; }
-.btn.ghost { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); font-weight: 500; }
-.btn.small { height: 34px; padding: 0 12px; font-size: 13px; }
-.btn:disabled { opacity: 0.45; }
-
-.layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; align-items: start; }
-@media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
-nav.sections { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px; display: grid; gap: 2px; position: sticky; top: 12px; }
-nav.sections button { text-align: left; background: none; border: 0; padding: 8px 10px; border-radius: 8px; color: var(--ink-2); font-size: 13.5px; }
-nav.sections button[aria-current="true"] { background: var(--panel-2); color: var(--ink); }
-
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-.card > header { padding: 16px 18px; border-bottom: 1px solid var(--line); }
-.card > header h2 { margin: 0; font-size: 16px; }
-.card > header p { margin: 4px 0 0; color: var(--ink-3); font-size: 13px; }
-.setting { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 300px); gap: 14px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--line); }
-.setting:last-child { border-bottom: 0; }
-@media (max-width: 640px) { .setting { grid-template-columns: 1fr; } }
-.setting.dirty { background: rgba(242, 184, 75, 0.05); }
-.label { font-weight: 600; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.help { color: var(--ink-3); font-size: 12.5px; margin-top: 2px; }
-.badge { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: var(--panel-2); color: var(--ink-3); }
-.control { display: grid; gap: 6px; }
-.control input, .control select {
-  width: 100%; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; height: 38px; padding: 0 10px;
+.shell {
+  min-height: 100%;
+  max-width: 1020px;
+  margin: 0 auto;
+  padding: 18px 20px 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
-.control input[type="checkbox"] { width: 42px; height: 24px; accent-color: var(--accent); justify-self: start; }
-.control .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
-.err-text { color: var(--bad); font-size: 12.5px; }
-.reset { background: none; border: 0; color: var(--ink-3); font-size: 12.5px; padding: 0; }
-.reset:hover { color: var(--accent); }
-.empty { padding: 24px; color: var(--ink-3); text-align: center; }
-.foot { color: var(--ink-3); font-size: 12px; }
 
-/* Providers */
-.prov-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 60; }
-.prov-modal { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; width: 100%; max-width: 460px; max-height: 90vh; overflow: auto; }
-.prov-modal h3 { margin: 0 0 4px; font-size: 15px; }
-.prov-modal label { display: grid; gap: 4px; font-size: 12.5px; color: var(--ink-2); margin-top: 10px; }
-.prov-modal label.capline { display: flex; align-items: center; gap: 8px; }
-.prov-modal label input:not([type="checkbox"]) { width: 100%; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; height: 36px; padding: 0 10px; color: var(--ink); }
-.prov-modal label select { width: 100%; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; height: 36px; padding: 0 8px; }
-li.good { color: var(--good); }
-li.bad { color: var(--bad); }
-li.warn { color: var(--warn); }
-
-/* API setup */
-.api-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 330px); gap: 14px; align-items: start; padding: 14px 18px; border-bottom: 1px solid var(--line); }
-.api-row:last-child { border-bottom: 0; }
-@media (max-width: 640px) { .api-row { grid-template-columns: 1fr; } }
-.api-ctrl { display: grid; gap: 8px; min-width: 0; }
-.api-ctrl form { display: flex; gap: 8px; }
-.api-ctrl input[type="password"], .api-ctrl input[type="number"] {
-  min-width: 0; flex: 1; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; height: 34px; padding: 0 10px;
+/* Sticky command bar */
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--bg);
+  padding: 2px 0 12px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
-.api-ctrl .acts { display: flex; gap: 8px; flex-wrap: wrap; }
-.capline { display: flex; gap: 8px; align-items: center; color: var(--ink-2); font-size: 12.5px; flex-wrap: wrap; }
-.capline input { width: 110px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; height: 34px; padding: 0 10px; }
-.pill { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-3); }
-.pill.good { color: var(--good); border-color: rgba(93, 211, 166, 0.35); }
-.pill.warn { color: var(--warn); border-color: rgba(242, 184, 75, 0.35); }
-.pill.bad { color: var(--bad); border-color: rgba(255, 123, 110, 0.35); }
-.pill.info { color: var(--accent); border-color: rgba(63, 162, 242, 0.35); }
-.api-note { font-size: 12.5px; color: var(--ink-2); margin-top: 6px; }
-.api-group { padding: 10px 18px; font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); background: var(--panel-2); border-bottom: 1px solid var(--line); }
+
+.toolbar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.search-wrap {
+  position: relative;
+  flex: 1 1 240px;
+  min-width: 180px;
+}
+
+.search-icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 14px;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+.search-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 32px 0 33px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--ink);
+  transition: border-color 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.search-input::placeholder { color: var(--ink-3); }
+.search-input:hover { border-color: var(--line-strong); }
+.search-input:focus { border-color: var(--accent); outline: none; background: var(--panel-2); }
+
+.search-clear {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 15px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.search-clear:hover { background: var(--hover); color: var(--ink); }
+
+.toolbar-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-height: 20px;
+}
+
+.status-text {
+  font-size: 12px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.status-text.ok { color: var(--good); }
+.status-text.dirty { color: var(--warn); }
+.status-text.err { color: var(--bad); }
+.status-text.info { color: var(--info); }
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+
+/* Inline close / reset guard strip */
+.guard-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: var(--panel);
+  border: 1px solid rgba(245, 158, 11, 0.42);
+  border-radius: 6px;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+.guard-bar-actions { display: flex; align-items: center; gap: 8px; }
+
+/* Buttons */
+.btn-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--accent);
+  color: #ffffff;
+  transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1), border-color 140ms cubic-bezier(0.16, 1, 0.3, 1), color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.btn:hover:not(:disabled) { background: var(--accent-hover); }
+
+.btn.secondary {
+  background: var(--panel-2);
+  border-color: var(--line);
+  color: var(--ink);
+  font-weight: 500;
+}
+.btn.secondary:hover:not(:disabled) { background: var(--hover); border-color: var(--line-strong); }
+
+.btn.danger {
+  background: rgba(248, 113, 113, 0.12);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: var(--bad);
+  font-weight: 600;
+}
+.btn.danger:hover:not(:disabled) { background: rgba(248, 113, 113, 0.2); }
+
+.btn.sm { height: 32px; padding: 0 11px; font-size: 12px; }
+
+.link-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.link-btn:hover { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Two-column workspace layout */
+.layout {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+nav.sections {
+  position: sticky;
+  top: 90px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+nav.sections button {
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-2);
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1), color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+nav.sections button:hover { background: var(--hover); color: var(--ink); }
+nav.sections button[aria-current="true"] {
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+.nav-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+nav.sections button[aria-current="true"] .nav-count { color: var(--accent-text); }
+.nav-dirty {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--warn);
+}
+
+main.content {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Flat single-elevation section panel */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.panel-head {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.panel-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.panel-head p {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  max-width: 66ch;
+}
+
+.group-divider {
+  padding: 9px 20px;
+  background: #14161b;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.panel-head + .group-divider { border-top: 0; }
+
+/* Individual rows */
+.row-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(210px, 310px);
+  gap: 16px;
+  align-items: center;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+  transition: background-color 120ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.row-item:last-child { border-bottom: 0; }
+.row-item.align-top { align-items: start; }
+.row-item.is-dirty { background: rgba(245, 158, 11, 0.045); }
+.row-item.sub-detail { background: #14161b; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+
+.row-title {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.row-help {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+  line-height: 1.45;
+}
+.meta-line {
+  margin-top: 3px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.meta-sep { color: #474d5c; user-select: none; }
+.tone-good { color: var(--good); font-weight: 500; }
+.tone-warn { color: var(--warn); font-weight: 500; }
+.tone-bad { color: var(--bad); font-weight: 500; }
+.tone-info { color: var(--info); font-weight: 500; }
+
+.row-note {
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.row-note.bad { color: var(--bad); }
+
+/* Controls */
+.ctrl {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.ctrl input[type="text"],
+.ctrl input[type="url"],
+.ctrl input[type="number"],
+.ctrl input[type="password"],
+.ctrl select {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--ink);
+  transition: border-color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ctrl input[type="url"],
+.ctrl input[type="number"] {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
+}
+.ctrl input:hover,
+.ctrl select:hover { border-color: var(--line-strong); }
+.ctrl input:focus,
+.ctrl select:focus { border-color: var(--accent); outline: none; }
+.ctrl input.invalid,
+.ctrl select.invalid { border-color: var(--bad); }
+
+.ctrl-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.ctrl-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 0;
+}
+.err-text { color: var(--bad); font-size: 12px; }
+
+/* Segmented interactive switch */
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  width: fit-content;
+  max-width: 100%;
+}
+.segmented.full { width: 100%; }
+.segmented button {
+  flex: 1 1 auto;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1), color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.segmented button:hover { color: var(--ink); }
+.segmented button[aria-pressed="true"] {
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* Accessible flat switch */
+.switch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 11px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+  white-space: nowrap;
+  justify-self: end;
+  align-self: flex-end;
+  transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1), border-color 140ms cubic-bezier(0.16, 1, 0.3, 1), color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.switch-btn:hover { background: var(--hover); border-color: var(--line-strong); color: var(--ink); }
+.switch-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: rgba(46, 111, 242, 0.48);
+  color: var(--ink);
+}
+.switch-track {
+  width: 28px;
+  height: 16px;
+  border-radius: 999px;
+  background: #323746;
+  position: relative;
+  flex-shrink: 0;
+  transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.switch-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: #d5dae5;
+  transform: translateX(0);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.switch-btn[aria-pressed="true"] .switch-track { background: var(--accent); }
+.switch-btn[aria-pressed="true"] .switch-track::after { transform: translateX(12px); background: #ffffff; }
+
+.switch-btn.lock[aria-pressed="true"] {
+  background: rgba(52, 211, 153, 0.12);
+  border-color: rgba(52, 211, 153, 0.36);
+  color: var(--good);
+}
+.switch-btn.lock[aria-pressed="true"] .switch-track { background: var(--good); }
+.switch-btn.lock[aria-pressed="true"] .switch-track::after { background: #0f1512; }
+
+/* Lane toggle strip */
+.lane-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.lane-grid:last-child { border-bottom: 0; }
+.lane-btn {
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1), border-color 140ms cubic-bezier(0.16, 1, 0.3, 1), color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.lane-btn:hover { background: var(--hover); color: var(--ink); }
+.lane-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: rgba(46, 111, 242, 0.52);
+  color: var(--ink);
+}
+
+/* Compact inline form (authenticated server key entry only) */
+.inline-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.inline-form input { flex: 1 1 auto; min-width: 0; height: 32px; }
+
+.cap-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.cap-row input {
+  width: 104px;
+  height: 30px;
+  text-align: right;
+}
+
+.summary-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 20px;
+  background: #14161b;
+  border-bottom: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.summary-strip strong {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  margin-right: 4px;
+}
+
+.cap-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 3px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.empty {
+  padding: 32px 20px;
+  text-align: center;
+  color: var(--ink-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Footer summary */
+.foot-note {
+  font-size: 12px;
+  color: var(--ink-3);
+  line-height: 1.5;
+  padding-top: 2px;
+}
+
+/* Sub-dialog overlay (used for authenticated provider edit/swap) */
+.sub-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(9, 10, 13, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.sub-modal {
+  width: 100%;
+  max-width: 460px;
+  max-height: 88vh;
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sub-modal h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+}
+.sub-modal label.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.sub-modal label.field input,
+.sub-modal label.field select {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+}
+.sub-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+@media (max-width: 760px) {
+  .shell { padding: 14px 14px 36px; }
+  .layout { grid-template-columns: 1fr; gap: 14px; }
+  nav.sections {
+    position: static;
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 6px;
+    gap: 4px;
+  }
+  nav.sections button { width: auto; flex: 0 0 auto; padding: 7px 11px; }
+  .row-item { grid-template-columns: 1fr; align-items: start; gap: 10px; padding: 13px 16px; }
+  .ctrl-inline, .cap-row { justify-content: flex-start; }
+  .switch-btn { justify-self: start; align-self: flex-start; }
+  .panel-head, .group-divider, .lane-grid, .summary-strip { padding-left: 16px; padding-right: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div>
-      <h1>Settings</h1>
-      <div class="sub">Changes save to your account. Keys are write-only and are never shown here.</div>
+<div class="shell">
+  <div class="toolbar">
+    <div class="toolbar-row">
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input class="search-input" id="search" type="search" placeholder="Search settings, providers, locks, lanes…" aria-label="Search settings">
+        <button class="search-clear" id="searchClear" type="button" aria-label="Clear search" hidden>×</button>
+      </div>
+      <div class="btn-group">
+        <button class="btn secondary" id="exportBtn" type="button">Export JSON</button>
+        <button class="btn secondary" id="discardBtn" type="button" disabled>Discard</button>
+        <button class="btn" id="saveBtn" type="button" disabled>Save changes</button>
+      </div>
     </div>
-    <div class="status" id="status">Loaded</div>
-  </header>
-
-  <div class="bar">
-    <input class="search" id="search" type="search" placeholder="Search settings" aria-label="Search settings">
-    <button class="btn ghost" id="exportBtn" type="button">Export</button>
-    <button class="btn ghost" id="discardBtn" type="button" disabled>Discard changes</button>
-    <button class="btn" id="saveBtn" type="button" disabled>Save changes</button>
+    <div class="toolbar-meta">
+      <div class="status-text" id="status" role="status" aria-live="polite">Synced</div>
+      <div class="status-text mono" id="syncStamp">Browser storage · Cross-tab sync active</div>
+    </div>
+    <div class="guard-bar" id="closeGuard" role="alertdialog" aria-label="Unsaved changes" hidden>
+      <span id="closeGuardText">You have unsaved changes.</span>
+      <div class="guard-bar-actions">
+        <button class="btn secondary sm" id="guardKeepBtn" type="button">Keep editing</button>
+        <button class="btn danger sm" id="guardDiscardBtn" type="button">Discard and close</button>
+        <button class="btn sm" id="guardSaveBtn" type="button">Save and close</button>
+      </div>
+    </div>
   </div>
 
   <div class="layout">
     <nav class="sections" id="nav" aria-label="Settings sections"></nav>
-    <main id="content" style="display:grid;gap:14px;min-width:0"></main>
+    <main class="content" id="content"></main>
   </div>
-  <p class="foot">Prototype. Settings save to this browser only. The real version stores them in Firestore under users/{uid}/settings, with the version check and server validation described in the plan. API keys are sent to the server and never kept in this page.</p>
+
+  <div class="foot-note">
+    Settings save to this browser and sync live across open Career Engine views and tabs. API keys and sign-in tokens are never saved in browser storage or included in exported files.
+  </div>
 </div>
 
 <script>
 (function () {
-  var KEY = "settings-prototype-v1";
+  "use strict";
+
+  var SENDER_ID = "settings-hub-" + Math.random().toString(36).slice(2, 8);
+  var SETTINGS_KEY = "settings-prototype-v1";
   var APIS_KEY = "settings-prototype-apis-v1";
+  var PROV_OVERRIDES_KEY = "career_engine_provider_overrides_v1";
+  var AI_PROVIDER_KEY = "career_engine_ai_provider_v1";
+  var DOC_EXPORT_KEY = "career_engine_doc_export_v1";
+  var PROFILE_KEY = "career_engine_canonical_profile_v1";
+  var LANES_KEY = "career_engine_active_lanes_v1";
+  var SKILLS_DB_KEY = "career_launch_system_db_v2";
+  var SKILLS_ROLE_KEY = "career_launch_system_active_role_v1";
+  var LAST_SECTION_KEY = "career_engine_last_settings_section_v1";
+  var STANDALONE_STORE_KEY = "career_engine_standalone_store_v1";
 
-  // Registry: one definition per setting. Scope tells where the value lives.
-  var REGISTRY = [
-    { id: "ai", title: "AI providers", desc: "Which models Slate AI can use and where local models live.", items: [
-      { key: "ai.gemini.enabled", label: "Gemini", type: "boolean", def: true, scope: "user", help: "Use Gemini for chat and analysis." },
-      { key: "ai.openrouter.enabled", label: "OpenRouter", type: "boolean", def: true, scope: "user", help: "Use OpenRouter models." },
-      { key: "ai.ollama.baseUrl", label: "Ollama base URL", type: "url", def: "http://127.0.0.1:11434", allowPrivateHosts: true, scope: "user", help: "Local models. Private addresses are allowed for this provider only." },
-      { key: "ai.lmstudio.baseUrl", label: "LM Studio base URL", type: "url", def: "http://127.0.0.1:1234", allowPrivateHosts: true, scope: "user", help: "Local server. Private addresses are allowed for this provider only." },
-      { key: "ai.model.default", label: "Default model", type: "select", def: "gemini", options: ["gemini", "openrouter-free", "ollama", "lmstudio"], scope: "user", help: "Used when a feature doesn't pick a model." }
-    ]},
-    { id: "jobs", title: "Job search", desc: "Defaults for live searches and the job feed.", items: [
-      { key: "jobs.location", label: "Home location", type: "text", def: "Columbus, OH", maxLength: 120, scope: "user", help: "Used for local results." },
-      { key: "jobs.remoteOnly", label: "Remote only", type: "boolean", def: false, scope: "user", help: "Hide onsite and hybrid roles." },
-      { key: "jobs.minPay", label: "Minimum pay (thousands per year)", type: "number", def: 0, min: 0, max: 500, scope: "user", help: "Roles below this are hidden." },
-      { key: "jobs.lanes", label: "Default lane", type: "select", def: "all", options: ["all", "Lane A", "Lane B", "Lane C", "Lane D"], scope: "user", help: "Lane shown when the feed opens." }
-    ]},
-    { id: "apis", title: "API setup", desc: "Connect the outside services Slate uses.", items: [] },
-    { id: "providers", title: "Providers", desc: "AI models, job sources, maps, integrations, and platform services in one list, with connection tests and swap support.", items: [] },
-    { id: "ui", title: "Appearance", desc: "How the workspace looks on this account.", items: [
-      { key: "ui.density", label: "Density", type: "select", def: "comfortable", options: ["comfortable", "compact"], scope: "user", help: "Spacing in lists and cards." },
-      { key: "ui.showExamples", label: "Show example data", type: "boolean", def: true, scope: "user", help: "Show starter jobs marked as examples." }
-    ]}
+  var RESUME_STYLE_OPTIONS = [
+    { value: "CAD Technician", label: "CAD Technician (General)" },
+    { value: "Architectural Drafter", label: "Architectural Drafter" },
+    { value: "BIM Technician", label: "BIM Technician" },
+    { value: "Civil CAD", label: "Civil CAD Spec" },
+    { value: "Design Assistant", label: "Design Assistant" },
+    { value: "Remote CAD", label: "Remote CAD" }
   ];
 
-  // The services. needsKey false means no secret is involved (local servers and public feeds).
-  var APIS = [
-    { id: "gemini", name: "Gemini", group: "AI", needsKey: true, cap: true, help: "Google AI Studio key for chat and analysis." },
-    { id: "openrouter", name: "OpenRouter", group: "AI", needsKey: true, cap: true, help: "Routes to many hosted models. Set a monthly cap." },
-    { id: "dashscope", name: "DashScope", group: "AI", needsKey: true, cap: true, help: "Qwen models from Alibaba Cloud." },
-    { id: "anthropic", name: "Anthropic", group: "AI", needsKey: true, cap: true, help: "Claude models through the API." },
-    { id: "azure", name: "Azure OpenAI", group: "AI", needsKey: true, cap: true, help: "Your own Azure OpenAI deployment." },
-    { id: "ollama", name: "Ollama", group: "Local AI", needsKey: false, help: "Runs on your machine. Base URL is under AI providers." },
-    { id: "lmstudio", name: "LM Studio", group: "Local AI", needsKey: false, help: "Local server. Base URL is under AI providers." },
-    { id: "jsearch", name: "JSearch", group: "Job sources", needsKey: true, help: "RapidAPI key. Saved keys feed the live search automatically (env key wins if both exist)." },
-    { id: "adzuna", name: "Adzuna", group: "Job sources", needsKey: true, help: "Save both values in one line: appId:appKey." },
-    { id: "jooble", name: "Jooble", group: "Job sources", needsKey: true, help: "Free key from jooble.org/api/about." },
-    { id: "usajobs", name: "USAJOBS", group: "Job sources", needsKey: true, help: "Save key and email in one line: key:you@example.com." },
-    { id: "remotive", name: "Remotive", group: "Job sources", needsKey: false, help: "Public remote-jobs feed. No key needed." },
-    { id: "jobicy", name: "Jobicy", group: "Job sources", needsKey: false, help: "Public remote-jobs feed. No key needed." },
-    { id: "himalayas", name: "Himalayas", group: "Job sources", needsKey: false, help: "Public remote-jobs feed. No key needed." },
-    { id: "arbeitnow", name: "Arbeitnow", group: "Job sources", needsKey: false, help: "Public job feed. No key needed." },
-    { id: "boards", name: "Greenhouse, Lever, Ashby boards", group: "Job sources", needsKey: false, help: "Public company job boards. No key needed." },
-    { id: "notion", name: "Notion", group: "Workspace", needsKey: true, help: "Integration token for pages and databases." },
-    { id: "clay", name: "Clay", group: "Workspace", needsKey: true, help: "Webhook secret for lead enrichment." },
-    { id: "gmaps", name: "Google Maps Platform", group: "Workspace", needsKey: true, help: "Places and distance lookups." },
-    { id: "github", name: "GitHub", group: "Workspace", needsKey: true, help: "Personal access token, staged for the upcoming GitHub sync. It is stored write-only and is not used to contact GitHub until the integration phase ships." }
+  var COVER_TONE_OPTIONS = [
+    { value: "professional", label: "Professional" },
+    { value: "confident", label: "Confident" },
+    { value: "simple", label: "Simple" },
+    { value: "creative", label: "Creative" }
   ];
 
-  // Flat map for quick lookup and the saved values
+  var DEFAULT_MODEL_OPTIONS = [
+    { value: "gemini", label: "Gemini" },
+    { value: "openrouter-free", label: "OpenRouter" },
+    { value: "ollama", label: "Ollama (Local)" },
+    { value: "lmstudio", label: "LM Studio (Local)" }
+  ];
+
+  var DOC_PROVIDER_OPTIONS = [
+    { value: "ollama", label: "Ollama (Local)" },
+    { value: "gemini", label: "Gemini" },
+    { value: "openrouter", label: "OpenRouter" },
+    { value: "openai", label: "OpenAI" },
+    { value: "anthropic", label: "Anthropic" },
+    { value: "custom", label: "Custom endpoint" }
+  ];
+
+  var DOC_EXPORT_FORMATS = [
+    { value: "pdf", label: "PDF document" },
+    { value: "docx", label: "Word (.docx)" },
+    { value: "google_doc", label: "Google Doc" }
+  ];
+
+  var DEFAULT_LANES = [
+    { id: "lane_a", shortLabel: "Lane A", label: "Lane A: Print & Sign", active: true },
+    { id: "lane_b", shortLabel: "Lane B", label: "Lane B: CAD & Spatial Drafting", active: true },
+    { id: "lane_c", shortLabel: "Lane C", label: "Lane C: 3D Modeling & Blender", active: true },
+    { id: "lane_d", shortLabel: "Lane D", label: "Lane D: AEC Remote Support", active: true }
+  ];
+
+  var SECTIONS = [
+    {
+      id: "jobs",
+      title: "Target & Jobs",
+      desc: "Defaults synced live with the left Target Settings rail, Columbus Jobs, and search lanes.",
+      items: [
+        { key: "target.companyName", label: "Default company name", type: "text", def: "Austin Infrastructure Group", maxLength: 140, help: "Populates the Company Name field in the Target Settings rail." },
+        { key: "target.jobTitle", label: "Default target job title", type: "text", def: "CAD Technical Drafter", maxLength: 140, help: "Populates the Target Job Title used for drafting and scoring." },
+        { key: "jobs.location", label: "Home location / coordinates", type: "text", def: "Columbus, OH", maxLength: 120, help: "Used for local job search results and the Target Settings location." },
+        { key: "target.resumeStyle", label: "Resume focus style", type: "select", def: "CAD Technician", options: RESUME_STYLE_OPTIONS, help: "Selects the default drafting focus in Target Settings." },
+        { key: "target.tone", label: "Cover letter tone", type: "segmented", def: "confident", options: COVER_TONE_OPTIONS, help: "Tone applied when generating tailored cover letters." },
+        { key: "jobs.remoteOnly", label: "Remote roles only", type: "boolean", def: false, help: "Hide onsite and hybrid listings when querying live feeds." },
+        { key: "jobs.minPay", label: "Minimum pay (USD thousands)", type: "number", def: 0, min: 0, max: 500, help: "Filter out published salaries below this annual threshold." },
+        { key: "jobs.lanes", label: "Default opening lane", type: "select", def: "all", options: [
+          { value: "all", label: "All active lanes" },
+          { value: "Lane A", label: "Lane A: Print & Sign" },
+          { value: "Lane B", label: "Lane B: CAD & Spatial Drafting" },
+          { value: "Lane C", label: "Lane C: 3D Modeling & Blender" },
+          { value: "Lane D", label: "Lane D: AEC Remote Support" }
+        ], help: "Lane focused automatically when the job feed opens." }
+      ]
+    },
+    {
+      id: "profile",
+      title: "Profile & Locks",
+      desc: "Manage L1 precedence locks and sync triggers for your Canonical Master Profile.",
+      items: []
+    },
+    {
+      id: "ai",
+      title: "AI & Career Doc",
+      desc: "Configure model defaults, local inference endpoints, and Career Doc export preferences.",
+      items: [
+        { key: "ai.model.default", label: "Workspace default model", type: "select", def: "gemini", options: DEFAULT_MODEL_OPTIONS, help: "Used when a workspace tool does not pick its own model." },
+        { key: "ai.gemini.enabled", label: "Enable Gemini", type: "boolean", def: true, help: "Allow Gemini models for workspace chat and analysis." },
+        { key: "ai.openrouter.enabled", label: "Enable OpenRouter", type: "boolean", def: true, help: "Allow routed OpenRouter models where configured." },
+        { key: "ai.ollama.baseUrl", label: "Ollama base URL", type: "url", def: "http://127.0.0.1:11434", allowPrivateHosts: true, help: "Local server endpoint. Loopback and private addresses are allowed." },
+        { key: "ai.lmstudio.baseUrl", label: "LM Studio base URL", type: "url", def: "http://127.0.0.1:1234", allowPrivateHosts: true, help: "Local OpenAI-compatible server address." },
+        { key: "doc.provider", label: "Career Doc active provider", type: "select", def: "ollama", options: DOC_PROVIDER_OPTIONS, help: "Synced straight into the Career Doc top navigation bar." },
+        { key: "doc.model", label: "Career Doc model ID", type: "text", def: "gpt-oss:20b", maxLength: 140, help: "Model name passed when generating resumes or cover letters." },
+        { key: "doc.baseUrl", label: "Career Doc endpoint URL", type: "url", def: "http://localhost:11434", allowPrivateHosts: true, help: "Endpoint used by Career Doc for Ollama or custom servers." },
+        { key: "doc.exportFormat", label: "Default document export format", type: "select", def: "pdf", options: DOC_EXPORT_FORMATS, help: "Format selected for Drive auto-export inside Career Doc." },
+        { key: "doc.autoExport", label: "Auto-export saved documents", type: "boolean", def: false, help: "Queue documents automatically when Google Drive is connected." },
+        { key: "doc.organizeByJobFolder", label: "Organize exports by job folder", type: "boolean", def: false, help: "Group exported resumes and letters under per-role subfolders." }
+      ]
+    },
+    {
+      id: "apis",
+      title: "API Setup",
+      desc: "Connection status across AI models, public job feeds, maps, and integrations. Monthly caps save locally.",
+      items: []
+    },
+    {
+      id: "providers",
+      title: "Providers",
+      desc: "Inspect and toggle AI, job-source, maps, and workspace providers along with the capabilities they supply.",
+      items: []
+    },
+    {
+      id: "modules",
+      title: "Skills & Modules",
+      desc: "Controls routed from the Skills graph gear button, XELIME System, and embedded workspace tools.",
+      items: []
+    },
+    {
+      id: "ui",
+      title: "Appearance & Data",
+      desc: "Workspace visual preferences, backups without secrets, and guarded sample data reset.",
+      items: [
+        { key: "ui.density", label: "Interface density", type: "segmented", def: "comfortable", options: [
+          { value: "comfortable", label: "Comfortable" },
+          { value: "compact", label: "Compact" }
+        ], help: "Controls spacing tightness across the Career Engine shell." },
+        { key: "ui.showExamples", label: "Show example records", type: "boolean", def: true, help: "Display editable starter roles marked as reference items." }
+      ]
+    }
+  ];
+
+  var VALID_SECTIONS = {};
   var ALL = {};
-  REGISTRY.forEach(function (sec) { sec.items.forEach(function (it) { ALL[it.key] = it; it.sectionId = sec.id; }); });
+  SECTIONS.forEach(function (sec) {
+    VALID_SECTIONS[sec.id] = sec;
+    sec.items.forEach(function (it) {
+      it.sectionId = sec.id;
+      ALL[it.key] = it;
+    });
+  });
+
+  var APIS = [
+    { id: "gemini", name: "Gemini", group: "AI models", needsKey: true, cap: true, help: "Google AI key for chat and document analysis." },
+    { id: "openrouter", name: "OpenRouter", group: "AI models", needsKey: true, cap: true, help: "Routes across hosted models with optional monthly cap." },
+    { id: "dashscope", name: "DashScope", group: "AI models", needsKey: true, cap: true, help: "Qwen models via DashScope." },
+    { id: "anthropic", name: "Anthropic", group: "AI models", needsKey: true, cap: true, help: "Claude API integration." },
+    { id: "azure", name: "Azure OpenAI", group: "AI models", needsKey: true, cap: true, help: "Dedicated Azure OpenAI deployment." },
+    { id: "ollama", name: "Ollama", group: "Local AI", needsKey: false, help: "Runs locally. Configure base URL under AI & Career Doc." },
+    { id: "lmstudio", name: "LM Studio", group: "Local AI", needsKey: false, help: "Local server. Configure base URL under AI & Career Doc." },
+    { id: "remotive", name: "Remotive", group: "Job sources", needsKey: false, help: "Public remote job feed. Active automatically." },
+    { id: "jobicy", name: "Jobicy", group: "Job sources", needsKey: false, help: "Public remote job feed. Active automatically." },
+    { id: "himalayas", name: "Himalayas", group: "Job sources", needsKey: false, help: "Public remote job feed. Active automatically." },
+    { id: "arbeitnow", name: "Arbeitnow", group: "Job sources", needsKey: false, help: "Public job board feed. Active automatically." },
+    { id: "boards", name: "Greenhouse, Lever & Ashby", group: "Job sources", needsKey: false, help: "Direct public company boards. Active automatically." },
+    { id: "jsearch", name: "JSearch", group: "Job sources", needsKey: true, help: "Optional RapidAPI job aggregator managed on the server." },
+    { id: "adzuna", name: "Adzuna", group: "Job sources", needsKey: true, help: "Optional Adzuna search feed managed on the server." },
+    { id: "jooble", name: "Jooble", group: "Job sources", needsKey: true, help: "Optional Jooble feed managed on the server." },
+    { id: "usajobs", name: "USAJOBS", group: "Job sources", needsKey: true, help: "Optional USAJOBS federal feed managed on the server." },
+    { id: "gmaps", name: "Google Maps Platform", group: "Workspace", needsKey: true, help: "Map tiles and address geocoding inside Columbus Jobs." },
+    { id: "notion", name: "Notion", group: "Workspace", needsKey: true, help: "Connected pages and knowledge base sync." },
+    { id: "clay", name: "Clay", group: "Workspace", needsKey: true, help: "Lead enrichment pipeline webhook." },
+    { id: "github", name: "GitHub", group: "Workspace", needsKey: true, help: "Staged repository sync integration." }
+  ];
+
+  var PROV_TYPE_LABELS = { ai: "AI model", jobs: "Job source", maps: "Maps", integration: "Integration", platform: "Platform" };
+  var PROV_CAP_DEFS = {
+    "analysis": "Job analysis",
+    "resume.gen": "Resume generation",
+    "coverletter.gen": "Cover letter generation",
+    "checklist.gen": "Checklist generation",
+    "pitch.gen": "Pitch generation",
+    "interview.gen": "Interview prep",
+    "jobs.search": "Live job search",
+    "jobs.ingest": "Lead ingestion",
+    "geocode.routes": "Maps and geocoding",
+    "notes.sync": "Notion sync",
+    "platform.database": "Workspace database"
+  };
+  var PROV_AI_CAPS = ["analysis", "resume.gen", "coverletter.gen", "checklist.gen", "pitch.gen", "interview.gen"];
+  var PROV_CAP_MAP = {
+    "gemini": PROV_AI_CAPS,
+    "openrouter": PROV_AI_CAPS,
+    "anthropic": PROV_AI_CAPS,
+    "openai": PROV_AI_CAPS,
+    "azure-openai": PROV_AI_CAPS,
+    "dashscope": PROV_AI_CAPS,
+    "ollama": PROV_AI_CAPS,
+    "lm-studio": PROV_AI_CAPS,
+    "remotive": ["jobs.search"],
+    "jobicy": ["jobs.search"],
+    "himalayas": ["jobs.search"],
+    "arbeitnow": ["jobs.search"],
+    "rapidapi": ["jobs.search"],
+    "adzuna": ["jobs.search"],
+    "jooble": ["jobs.search"],
+    "usajobs": ["jobs.search"],
+    "google-maps": ["geocode.routes"],
+    "notion": ["notes.sync"],
+    "clay": ["jobs.ingest"],
+    "firebase-admin": ["platform.database"]
+  };
 
   var saved = {};
   var draft = {};
   var version = 1;
-  var active = "ai";
+  var active = "jobs";
   var query = "";
-  var apiMeta = {};   // id -> { configured, lastTested, status, testing, cap, source }  (never a key)
-  var apiNote = {};   // id -> short message shown under the row
-  var authToken = null; // handed over by the parent window; required for real key actions
+  var apiMeta = {};
+  var apiNote = {};
+  var providerOverrides = {};
+  var standaloneStatus = { checked: false, loading: false, jobSources: [], mapsConfigured: false };
+  var authToken = null;
+  var mainTheme = "dark";
+  var canExportWorkspace = false;
+  var confirmResetArmed = false;
+  var confirmDeleteProvId = null;
+  var inlineFlash = { text: "", cls: "" };
 
-  window.addEventListener("message", function (e) {
-    if (e.data && e.data.type === "career-engine:settings-auth" && e.data.token) {
-      authToken = e.data.token;
-      syncFromServer();
-    }
-  });
+  var provState = {
+    providers: [],
+    mode: "standalone",
+    loaded: false,
+    loading: false,
+    error: "",
+    expanded: null,
+    form: null,
+    swap: null,
+    swapTarget: "",
+    swapConfirmed: false,
+    notice: null,
+    saving: false,
+    testingId: null
+  };
 
-  function apiFetch(path, method, body) {
-    if (!authToken) return Promise.reject(new Error("Sign in to Career Engine first, then reopen Settings."));
-    return fetch(path, {
-      method: method,
-      headers: Object.assign({ "Content-Type": "application/json" }, { "Authorization": "Bearer " + authToken }),
-      body: body ? JSON.stringify(body) : undefined
-    }).then(function (res) {
-      return res.json().catch(function () { return {}; }).then(function (data) {
-        if (!res.ok) throw new Error(data.error || "Request failed (" + res.status + ")");
-        return data;
-      });
-    });
-  }
-
-  function syncFromServer() {
-    apiFetch("/api/settings/keys", "GET").then(function (data) {
-      var services = data.services || {};
-      APIS.forEach(function (a) {
-        if (!a.needsKey || !services[a.id]) return;
-        var s = services[a.id];
-        setMeta(a.id, {
-          configured: s.configured,
-          status: "",
-          lastTested: null,
-          source: s.source
-        });
-      });
-      render();
-    }).catch(function (e) {
-      apiNote["_server"] = e.message;
-      render();
-    });
-  }
-
-  function load() {
+  function safeJson(raw, fallback) {
     try {
-      var raw = JSON.parse(localStorage.getItem(KEY) || "null");
-      if (raw && raw.values) { saved = raw.values; version = raw.version || 1; }
-    } catch (e) {}
-    Object.keys(ALL).forEach(function (k) {
-      if (!(k in saved)) saved[k] = ALL[k].def;
-    });
-    draft = JSON.parse(JSON.stringify(saved));
+      var parsed = JSON.parse(raw);
+      return parsed == null ? fallback : parsed;
+    } catch (e) {
+      return fallback;
+    }
   }
 
-  function persist() {
-    try { localStorage.setItem(KEY, JSON.stringify({ values: saved, version: version })); return true; }
-    catch (e) { return false; }
+  function esc(v) {
+    return String(v == null ? "" : v)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function postParent(msg) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(Object.assign({ senderId: SENDER_ID }, msg), window.location.origin);
+      }
+    } catch (e) {}
+  }
+
+  function readLastSection() {
+    try {
+      var s = localStorage.getItem(LAST_SECTION_KEY);
+      if (s && VALID_SECTIONS[s]) return s;
+    } catch (e) {}
+    return "jobs";
+  }
+
+  function writeLastSection(id) {
+    try { localStorage.setItem(LAST_SECTION_KEY, id); } catch (e) {}
   }
 
   function loadApis() {
-    try { apiMeta = JSON.parse(localStorage.getItem(APIS_KEY) || "{}") || {}; } catch (e) { apiMeta = {}; }
+    apiMeta = safeJson(localStorage.getItem(APIS_KEY) || "{}", {});
   }
   function saveApis() {
-    try { localStorage.setItem(APIS_KEY, JSON.stringify(apiMeta)); return true; } catch (e) { return false; }
+    try { localStorage.setItem(APIS_KEY, JSON.stringify(apiMeta)); } catch (e) {}
   }
   function metaFor(id) {
-    return apiMeta[id] || { configured: false, lastTested: null, status: "", testing: false, cap: null };
+    return apiMeta[id] || { configured: false, lastTested: null, status: "", testing: false, cap: null, source: "" };
   }
   function setMeta(id, patch) {
     apiMeta[id] = Object.assign({}, metaFor(id), patch);
@@ -266,19 +1049,199 @@ li.warn { color: var(--warn); }
     return null;
   }
 
-  // Validation mirrors the server rules: bounded numbers, https or allowed-private URLs, text limits.
+  function loadProviderOverrides() {
+    providerOverrides = safeJson(localStorage.getItem(PROV_OVERRIDES_KEY) || "{}", {});
+  }
+  function saveProviderOverrides() {
+    try { localStorage.setItem(PROV_OVERRIDES_KEY, JSON.stringify(providerOverrides)); } catch (e) {}
+  }
+
+  function readMainTheme() {
+    var store = safeJson(localStorage.getItem(STANDALONE_STORE_KEY) || "{}", {});
+    if (store && (store["xelime-theme-v5"] === "light" || store["xelime-theme-v5"] === "dark")) {
+      return store["xelime-theme-v5"];
+    }
+    return mainTheme || "dark";
+  }
+
+  function readProfileSnapshot() {
+    var p = safeJson(localStorage.getItem(PROFILE_KEY) || "null", null);
+    if (!p || typeof p !== "object") {
+      return {
+        exists: false,
+        fullName: "Jaime A. Hernandez",
+        locks: { headline: true, bio: true, location: false, roles: {} },
+        roles: [],
+        sourcesCount: 6,
+        skillsCount: 0,
+        updatedAt: null
+      };
+    }
+    var locks = p.fieldLocks || p.locks || { headline: true, bio: true, location: false, roles: {} };
+    var roles = Array.isArray(p.workExperience) ? p.workExperience : (Array.isArray(p.experience) ? p.experience : []);
+    return {
+      exists: true,
+      fullName: (p.identity && p.identity.fullName) || "Canonical Profile",
+      headline: (p.identity && p.identity.headline) || "",
+      location: (p.identity && p.identity.location) || "",
+      locks: {
+        headline: Boolean(locks.headline),
+        bio: Boolean(locks.bio),
+        location: Boolean(locks.location),
+        roles: locks.roles && typeof locks.roles === "object" ? locks.roles : {}
+      },
+      roles: roles,
+      sourcesCount: Array.isArray(p.sources) ? p.sources.length : 6,
+      skillsCount: Array.isArray(p.skills) ? p.skills.length : 0,
+      updatedAt: p.updatedAt || null
+    };
+  }
+
+  function readLanes() {
+    var profile = safeJson(localStorage.getItem(PROFILE_KEY) || "null", null);
+    var pLanes = profile && (Array.isArray(profile.searchLanes) ? profile.searchLanes : (Array.isArray(profile.lanes) ? profile.lanes : null));
+    if (pLanes && pLanes.length) {
+      return pLanes;
+    }
+    var stored = safeJson(localStorage.getItem(LANES_KEY) || "null", null);
+    if (Array.isArray(stored) && stored.length) {
+      if (typeof stored[0] === "string") {
+        return DEFAULT_LANES.map(function (l) {
+          return Object.assign({}, l, { active: stored.indexOf(l.id) !== -1 });
+        });
+      }
+      return stored;
+    }
+    return DEFAULT_LANES.map(function (l) { return Object.assign({}, l); });
+  }
+
+  function readSkillsSnapshot() {
+    var db = safeJson(localStorage.getItem(SKILLS_DB_KEY) || "null", null);
+    var roles = db && Array.isArray(db.roles) ? db.roles : [];
+    var skills = db && Array.isArray(db.skills) ? db.skills : [];
+    var currentId = "";
+    try { currentId = localStorage.getItem(SKILLS_ROLE_KEY) || ""; } catch (e) {}
+    if ((!currentId || !roles.some(function (r) { return r.id === currentId; })) && roles.length) {
+      currentId = roles[0].id;
+    }
+    return { roles: roles, skillsCount: skills.length, currentRoleId: currentId };
+  }
+
+  function hydrateFromStorage(hostSnapshot) {
+    var raw = safeJson(localStorage.getItem(SETTINGS_KEY) || "null", null);
+    var next = {};
+    if (raw && raw.values && typeof raw.values === "object") {
+      Object.assign(next, raw.values);
+      version = typeof raw.version === "number" ? raw.version : 1;
+    }
+
+    // Hydrate Career Doc AI config (excluding any client secret field)
+    var docAi = safeJson(localStorage.getItem(AI_PROVIDER_KEY) || "null", null);
+    if (docAi && typeof docAi === "object") {
+      if (typeof docAi.provider === "string") next["doc.provider"] = docAi.provider;
+      if (typeof docAi.ollamaModel === "string" && docAi.ollamaModel.trim()) next["doc.model"] = docAi.ollamaModel.trim();
+      if (typeof docAi.ollamaBaseUrl === "string" && docAi.ollamaBaseUrl.trim()) next["doc.baseUrl"] = docAi.ollamaBaseUrl.trim();
+    }
+
+    // Hydrate Career Doc export preferences
+    var docExp = safeJson(localStorage.getItem(DOC_EXPORT_KEY) || "null", null);
+    if (docExp && typeof docExp === "object") {
+      if (docExp.format === "pdf" || docExp.format === "docx" || docExp.format === "google_doc") {
+        next["doc.exportFormat"] = docExp.format;
+      }
+      if (typeof docExp.autoExportEnabled === "boolean") next["doc.autoExport"] = docExp.autoExportEnabled;
+      if (typeof docExp.organizeByJobFolder === "boolean") next["doc.organizeByJobFolder"] = docExp.organizeByJobFolder;
+    }
+
+    // Hydrate live Target Settings from host shell snapshot if provided
+    if (hostSnapshot && hostSnapshot.targetSettings) {
+      var ts = hostSnapshot.targetSettings;
+      if (typeof ts.companyName === "string") next["target.companyName"] = ts.companyName;
+      if (typeof ts.jobTitle === "string") next["target.jobTitle"] = ts.jobTitle;
+      if (typeof ts.location === "string" && ts.location.trim()) next["jobs.location"] = ts.location;
+      if (typeof ts.resumeStyle === "string") next["target.resumeStyle"] = ts.resumeStyle;
+      if (typeof ts.tone === "string") next["target.tone"] = ts.tone;
+    }
+
+    if (hostSnapshot && (hostSnapshot.mainTheme === "light" || hostSnapshot.mainTheme === "dark")) {
+      mainTheme = hostSnapshot.mainTheme;
+    } else {
+      mainTheme = readMainTheme();
+    }
+    if (hostSnapshot && typeof hostSnapshot.canExportWorkspace === "boolean") {
+      canExportWorkspace = hostSnapshot.canExportWorkspace;
+    }
+
+    Object.keys(ALL).forEach(function (k) {
+      if (!(k in next) || next[k] === undefined) next[k] = ALL[k].def;
+    });
+
+    // Keep any currently unsaved user edits intact unless no draft exists
+    var hadSaved = Object.keys(saved).length > 0;
+    var currentlyDirty = hadSaved ? dirtyKeys() : [];
+    var preserved = {};
+    currentlyDirty.forEach(function (k) { preserved[k] = draft[k]; });
+
+    saved = next;
+    draft = JSON.parse(JSON.stringify(saved));
+    currentlyDirty.forEach(function (k) { draft[k] = preserved[k]; });
+  }
+
+  function persistAll() {
+    var ok = true;
+    var stampedAt = new Date().toISOString();
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+        version: version,
+        updatedAt: stampedAt,
+        values: saved
+      }));
+    } catch (e) {
+      ok = false;
+    }
+
+    // Mirror non-secret Career Doc AI fields into Career Doc storage key
+    try {
+      var existingAi = safeJson(localStorage.getItem(AI_PROVIDER_KEY) || "{}", {});
+      var nextAi = Object.assign({}, existingAi, {
+        provider: saved["doc.provider"],
+        ollamaModel: String(saved["doc.model"] || "").trim() || "gpt-oss:20b",
+        ollamaBaseUrl: String(saved["doc.baseUrl"] || "").trim() || String(saved["ai.ollama.baseUrl"] || "http://localhost:11434")
+      });
+      localStorage.setItem(AI_PROVIDER_KEY, JSON.stringify(nextAi));
+    } catch (e) {}
+
+    // Mirror Career Doc export preferences
+    try {
+      localStorage.setItem(DOC_EXPORT_KEY, JSON.stringify({
+        format: saved["doc.exportFormat"],
+        autoExportEnabled: Boolean(saved["doc.autoExport"]),
+        organizeByJobFolder: Boolean(saved["doc.organizeByJobFolder"]),
+        updatedAt: stampedAt
+      }));
+    } catch (e) {}
+
+    return ok;
+  }
+
   function validate(item, value) {
     if (item.type === "number") {
-      if (typeof value !== "number" || isNaN(value)) return "Enter a number.";
-      if (value < item.min || value > item.max) return "Must be between " + item.min + " and " + item.max + ".";
+      if (typeof value !== "number" || isNaN(value)) return "Enter a valid number.";
+      if (value < item.min || value > item.max) return "Enter a value between " + item.min + " and " + item.max + ".";
     }
-    if (item.type === "text" && item.maxLength && String(value).length > item.maxLength) return "Keep it under " + item.maxLength + " characters.";
+    if (item.type === "text" && item.maxLength && String(value || "").length > item.maxLength) {
+      return "Keep under " + item.maxLength + " characters.";
+    }
     if (item.type === "url") {
+      var raw = String(value || "").trim();
+      if (!raw) return "Enter a full URL.";
       var u;
-      try { u = new URL(value); } catch (e) { return "Enter a full URL, such as https://example.com."; }
-      var priv = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(u.hostname);
-      if (priv && !item.allowPrivateHosts) return "Private addresses aren't allowed for this setting.";
-      if (u.protocol !== "https:" && !(priv && u.protocol === "http:")) return "Use https, or http for a local address.";
+      try { u = new URL(raw); } catch (e) { return "Enter a valid URL such as https://example.com."; }
+      var isPriv = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(u.hostname);
+      if (isPriv && !item.allowPrivateHosts) return "Private addresses are not allowed here.";
+      if (u.protocol !== "https:" && !(isPriv && u.protocol === "http:")) {
+        return "Use https, or http for a local server address.";
+      }
     }
     return "";
   }
@@ -292,704 +1255,1353 @@ li.warn { color: var(--warn); }
   function errorsNow() {
     var errs = {};
     Object.keys(ALL).forEach(function (k) {
-      var e = validate(ALL[k], draft[k]);
-      if (e) errs[k] = e;
+      var msg = validate(ALL[k], draft[k]);
+      if (msg) errs[k] = msg;
     });
     return errs;
   }
 
-  function setStatus(text, cls) {
-    var el = document.getElementById("status");
-    el.textContent = text;
-    el.className = "status " + (cls || "");
+  function flashStatus(text, cls) {
+    inlineFlash = { text: text, cls: cls || "ok" };
+    refreshToolbar();
   }
 
-  function refreshBar() {
-    var d = dirtyKeys(), errs = errorsNow(), hasErr = Object.keys(errs).length > 0;
-    document.getElementById("saveBtn").disabled = !d.length || hasErr;
-    document.getElementById("discardBtn").disabled = !d.length;
-    if (hasErr) setStatus("Fix " + Object.keys(errs).length + " field(s) to save", "err");
-    else if (d.length) setStatus(d.length + " unsaved change(s)", "dirty");
-    else setStatus("All changes saved (v" + version + ")", "ok");
-  }
-
-  function control(item) {
-    var v = draft[item.key];
-    var id = "f_" + item.key.replace(/\./g, "_");
-    if (item.type === "boolean") {
-      return '<input type="checkbox" id="' + id + '" data-k="' + item.key + '"' + (v ? " checked" : "") + ' aria-label="' + item.label + '">';
-    }
-    if (item.type === "select") {
-      return '<select id="' + id + '" data-k="' + item.key + '" aria-label="' + item.label + '">' +
-        item.options.map(function (o) { return '<option value="' + o + '"' + (o === v ? " selected" : "") + ">" + o + "</option>"; }).join("") + "</select>";
-    }
-    if (item.type === "number") {
-      return '<input type="number" id="' + id + '" data-k="' + item.key + '" min="' + item.min + '" max="' + item.max + '" value="' + v + '" aria-label="' + item.label + '">';
-    }
-    return '<input type="' + (item.type === "url" ? "url" : "text") + '" id="' + id + '" data-k="' + item.key + '" value="' + String(v).replace(/"/g, "&quot;") + '" aria-label="' + item.label + '">';
-  }
-
-  // ---- Providers (Provider Manager) ----
-  // Provider records live per-user in Firestore (users/{uid}/providers).
-  // Key VALUES are write-only: sent to the server, never returned, never shown.
-  var PROV_TYPE_LABELS = { ai: "AI model", jobs: "Job source", maps: "Maps", integration: "Integration", platform: "Platform" };
-  var PROV_CAP_DEFS = {
-    "analysis": "Job analysis",
-    "resume.gen": "Resume generation",
-    "coverletter.gen": "Cover letter generation",
-    "checklist.gen": "Checklist generation",
-    "pitch.gen": "Pitch generation",
-    "interview.gen": "Interview prep",
-    "jobs.search": "Live job search",
-    "jobs.ingest": "Lead ingestion",
-    "geocode.routes": "Maps and routes",
-    "notes.sync": "Notion sync",
-    "platform.database": "App database"
-  };
-  var PROV_AI_CAPS = ["analysis", "resume.gen", "coverletter.gen", "checklist.gen", "pitch.gen", "interview.gen"];
-  var PROV_CAP_MAP = {
-    "anthropic": PROV_AI_CAPS,
-    "gemini": PROV_AI_CAPS,
-    "openrouter": PROV_AI_CAPS,
-    "openai": PROV_AI_CAPS,
-    "azure-openai": PROV_AI_CAPS,
-    "dashscope": PROV_AI_CAPS,
-    "ollama": PROV_AI_CAPS,
-    "lm-studio": PROV_AI_CAPS,
-    "rapidapi": ["jobs.search"],
-    "adzuna": ["jobs.search"],
-    "jooble": ["jobs.search"],
-    "usajobs": ["jobs.search"],
-    "google-maps": ["geocode.routes"],
-    "notion": ["notes.sync"],
-    "clay": ["jobs.ingest"],
-    "firebase-admin": ["platform.database"]
-  };
-  var provState = {
-    providers: [], loaded: false, loading: false, error: "",
-    expanded: null, form: null, swap: null, notice: null,
-    swapTarget: "", swapConfirmed: false, saving: false, testingId: null
-  };
-
-  function esc(v) {
-    return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  }
-  function findProv(id) {
-    for (var i = 0; i < provState.providers.length; i++) if (provState.providers[i].id === id) return provState.providers[i];
-    return null;
-  }
-  function provCapsOf(p) {
-    return (p.capabilityIds && p.capabilityIds.length) ? p.capabilityIds : (PROV_CAP_MAP[p.id] || []);
-  }
-  function provHealthy(p) {
-    return !!p.enabled && p.lastTestResult !== "fail" && p.keyStatus !== "placeholder";
-  }
-  function provCapState(capId) {
-    var suppliers = provState.providers.filter(function (p) {
-      return p.enabled && provCapsOf(p).indexOf(capId) !== -1;
-    });
-    for (var i = 0; i < suppliers.length; i++) if (provHealthy(suppliers[i])) return "healthy";
-    return "degraded";
-  }
-  function provRowCapHealth(p) {
-    var caps = provCapsOf(p);
-    if (!caps.length) return "degraded";
-    for (var i = 0; i < caps.length; i++) if (provCapState(caps[i]) !== "healthy") return "degraded";
-    return "healthy";
-  }
-  function updateProvLocal(np) {
-    for (var i = 0; i < provState.providers.length; i++) {
-      if (provState.providers[i].id === np.id) { provState.providers[i] = np; return; }
-    }
-    provState.providers.push(np);
-  }
-  function fmtTested(at) {
-    if (!at) return "Not tested";
+  function fmtTime(at) {
+    if (!at) return "Never";
     var d = new Date(at);
-    return isNaN(d.getTime()) ? at : d.toLocaleString();
+    return isNaN(d.getTime()) ? String(at) : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+
+  function fmtDateTime(at) {
+    if (!at) return "Never tested";
+    var d = new Date(at);
+    return isNaN(d.getTime()) ? String(at) : d.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+
+  function refreshToolbar() {
+    var d = dirtyKeys();
+    var errs = errorsNow();
+    var errCount = Object.keys(errs).length;
+    var saveBtn = document.getElementById("saveBtn");
+    var discardBtn = document.getElementById("discardBtn");
+    var statusEl = document.getElementById("status");
+    var clearBtn = document.getElementById("searchClear");
+
+    saveBtn.disabled = !d.length || errCount > 0;
+    discardBtn.disabled = !d.length;
+    clearBtn.hidden = !query;
+
+    if (errCount > 0) {
+      statusEl.textContent = "Fix " + errCount + " invalid field" + (errCount === 1 ? "" : "s") + " before saving";
+      statusEl.className = "status-text err";
+    } else if (d.length > 0) {
+      statusEl.textContent = d.length + " unsaved change" + (d.length === 1 ? "" : "s");
+      statusEl.className = "status-text dirty";
+    } else if (inlineFlash.text) {
+      statusEl.textContent = inlineFlash.text;
+      statusEl.className = "status-text " + (inlineFlash.cls || "ok");
+    } else {
+      statusEl.textContent = "All changes saved · v" + version;
+      statusEl.className = "status-text ok";
+    }
+
+    // Update dirty counts on sidebar buttons without rebuilding DOM
+    var bySec = {};
+    d.forEach(function (k) {
+      var sid = ALL[k].sectionId;
+      bySec[sid] = (bySec[sid] || 0) + 1;
+    });
+    var navBtns = document.querySelectorAll("#nav button[data-sec]");
+    navBtns.forEach(function (btn) {
+      var sid = btn.getAttribute("data-sec");
+      var badge = btn.querySelector(".nav-meta-slot");
+      if (!badge) return;
+      if (bySec[sid]) {
+        badge.className = "nav-meta-slot nav-dirty";
+        badge.textContent = "•" + bySec[sid];
+      } else {
+        badge.className = "nav-meta-slot nav-count";
+        badge.textContent = sectionCountLabel(sid);
+      }
+    });
+  }
+
+  function sectionCountLabel(sid) {
+    if (sid === "apis") return String(APIS.length);
+    if (sid === "providers") return String(buildStandaloneProviders().length);
+    if (sid === "profile") {
+      var p = readProfileSnapshot();
+      var locked = (p.locks.headline ? 1 : 0) + (p.locks.bio ? 1 : 0) + (p.locks.location ? 1 : 0);
+      Object.keys(p.locks.roles).forEach(function (id) { if (p.locks.roles[id]) locked += 1; });
+      return locked + "L";
+    }
+    return "";
+  }
+
+  function showCloseGuard(show) {
+    var bar = document.getElementById("closeGuard");
+    var d = dirtyKeys();
+    if (!show || !d.length) {
+      bar.hidden = true;
+      return;
+    }
+    document.getElementById("closeGuardText").textContent =
+      "You have " + d.length + " unsaved change" + (d.length === 1 ? "" : "s") + ". Save before closing?";
+    document.getElementById("guardSaveBtn").disabled = Object.keys(errorsNow()).length > 0;
+    bar.hidden = false;
+  }
+
+  function setSection(sectionId, notifyParent) {
+    var target = VALID_SECTIONS[sectionId] ? sectionId : active;
+    active = target;
+    query = "";
+    var sInput = document.getElementById("search");
+    if (sInput) sInput.value = "";
+    confirmResetArmed = false;
+    confirmDeleteProvId = null;
+    writeLastSection(target);
+    if (target === "apis" || target === "providers") {
+      checkStandaloneStatus();
+      if (target === "providers" && !provState.loaded && !provState.loading) {
+        loadProviders();
+      }
+    }
+    render();
+    if (notifyParent !== false) {
+      postParent({
+        type: "ce:settings-section-changed",
+        section: target,
+        title: VALID_SECTIONS[target].title
+      });
+    }
+  }
+
+  // ---- Server & standalone status ----
+  function apiFetch(path, method, body) {
+    if (!authToken) {
+      return Promise.reject(new Error("Authenticated API backend is not active in standalone mode."));
+    }
+    return fetch(path, {
+      method: method,
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + authToken
+      },
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok) throw new Error(data.error || "Request failed (" + res.status + ")");
+        return data;
+      });
+    });
+  }
+
+  function checkStandaloneStatus(force) {
+    if (standaloneStatus.loading || (standaloneStatus.checked && !force)) return;
+    standaloneStatus.loading = true;
+    Promise.all([
+      fetch("/api/ce/job-sources").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+      fetch("/api/ce/maps-config").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+    ]).then(function (results) {
+      var jsData = results[0];
+      var mapData = results[1];
+      standaloneStatus.jobSources = (jsData && Array.isArray(jsData.sources)) ? jsData.sources : [];
+      // Keep only boolean configuration presence; never store or display the key itself.
+      standaloneStatus.mapsConfigured = Boolean(mapData && typeof mapData.apiKey === "string" && mapData.apiKey.trim().length > 0);
+      standaloneStatus.checked = true;
+      standaloneStatus.loading = false;
+      if (standaloneStatus.mapsConfigured) {
+        setMeta("gmaps", { configured: true, source: "env", status: "ok" });
+      }
+      if (active === "apis" || active === "providers" || query.trim()) render();
+    }).catch(function () {
+      standaloneStatus.checked = true;
+      standaloneStatus.loading = false;
+    });
+  }
+
+  function syncKeysFromServer() {
+    if (!authToken) return;
+    apiFetch("/api/settings/keys", "GET").then(function (data) {
+      var services = data.services || {};
+      APIS.forEach(function (a) {
+        if (!a.needsKey || !services[a.id]) return;
+        var s = services[a.id];
+        setMeta(a.id, { configured: Boolean(s.configured), source: s.source || "", status: "" });
+      });
+      render();
+    }).catch(function () {
+      // Keep standalone status cleanly without surfacing dead auth errors
+    });
+  }
+
+  function buildStandaloneProviders() {
+    var list = [
+      { id: "gemini", name: "Gemini", type: "ai", dataLocation: "cloud", enabled: Boolean(saved["ai.gemini.enabled"]), keyStatus: metaFor("gemini").configured ? "present" : "missing" },
+      { id: "openrouter", name: "OpenRouter", type: "ai", dataLocation: "cloud", enabled: Boolean(saved["ai.openrouter.enabled"]), keyStatus: metaFor("openrouter").configured ? "present" : "missing" },
+      { id: "ollama", name: "Ollama", type: "ai", dataLocation: "local", endpoint: saved["ai.ollama.baseUrl"], enabled: providerOverrides["ollama"] !== false, keyStatus: "local" },
+      { id: "lm-studio", name: "LM Studio", type: "ai", dataLocation: "local", endpoint: saved["ai.lmstudio.baseUrl"], enabled: providerOverrides["lm-studio"] === true, keyStatus: "local" },
+      { id: "remotive", name: "Remotive", type: "jobs", dataLocation: "cloud", enabled: providerOverrides["remotive"] !== false, keyStatus: "public" },
+      { id: "jobicy", name: "Jobicy", type: "jobs", dataLocation: "cloud", enabled: providerOverrides["jobicy"] !== false, keyStatus: "public" },
+      { id: "himalayas", name: "Himalayas", type: "jobs", dataLocation: "cloud", enabled: providerOverrides["himalayas"] !== false, keyStatus: "public" },
+      { id: "arbeitnow", name: "Arbeitnow", type: "jobs", dataLocation: "cloud", enabled: providerOverrides["arbeitnow"] !== false, keyStatus: "public" },
+      { id: "google-maps", name: "Google Maps Platform", type: "maps", dataLocation: "cloud", enabled: providerOverrides["google-maps"] !== false, keyStatus: standaloneStatus.mapsConfigured ? "present" : "missing" },
+      { id: "notion", name: "Notion", type: "integration", dataLocation: "cloud", enabled: providerOverrides["notion"] !== false, keyStatus: metaFor("notion").configured ? "present" : "missing" },
+      { id: "clay", name: "Clay", type: "integration", dataLocation: "cloud", enabled: providerOverrides["clay"] === true, keyStatus: metaFor("clay").configured ? "present" : "missing" }
+    ];
+    return list;
   }
 
   function loadProviders() {
-    if (provState.loading) return;
-    provState.loading = true; provState.error = ""; render();
-    apiFetch("/api/providers", "GET").then(function (data) {
-      provState.providers = data.providers || [];
-      provState.loaded = true; provState.loading = false;
-      render();
-    }).catch(function (e) {
-      provState.loading = false; provState.error = e.message; render();
-    });
-  }
-
-  function seedProviders() {
-    provState.notice = null;
-    apiFetch("/api/providers/seed", "POST").then(function (data) {
-      provState.providers = data.providers || [];
+    if (!authToken) {
+      provState.mode = "standalone";
+      provState.providers = buildStandaloneProviders();
       provState.loaded = true;
-      provState.notice = { text: "Defaults seeded." };
-      render();
-    }).catch(function (e) {
-      provState.notice = { text: "Seeding failed: " + e.message, bad: true };
-      render();
-    });
-  }
-
-  function testProv(p) {
-    provState.testingId = p.id; provState.notice = null; render();
-    apiFetch("/api/providers/" + p.id + "/test", "POST").then(function (data) {
-      provState.testingId = null;
-      var t = data.test || {};
-      provState.notice = {
-        text: p.name + ": " + (t.reason || (t.result === "pass" ? "Test passed." : "Test failed.")),
-        bad: t.result !== "pass"
-      };
-      if (data.provider) updateProvLocal(data.provider);
-      render();
-    }).catch(function (e) {
-      provState.testingId = null;
-      provState.notice = { text: e.message, bad: true };
-      render();
-    });
-  }
-
-  function provSwapImpact(from, toId) {
-    if (!toId) return null;
-    var to = findProv(toId);
-    var toCaps = to ? provCapsOf(to) : (PROV_CAP_MAP[toId] || []);
-    var fromCaps = provCapsOf(from);
-    var switches = [], noReplacement = [], degradedUntilVerified = [];
-    function otherSupplier(capId) {
-      for (var i = 0; i < provState.providers.length; i++) {
-        var p = provState.providers[i];
-        if (p.id !== from.id && p.enabled && provCapsOf(p).indexOf(capId) !== -1) return true;
-      }
-      return false;
-    }
-    fromCaps.forEach(function (capId) {
-      if (!to || toCaps.indexOf(capId) === -1) {
-        if (otherSupplier(capId)) degradedUntilVerified.push(capId);
-        else noReplacement.push(capId);
-      } else if (provHealthy(to)) {
-        switches.push(capId);
-      } else {
-        degradedUntilVerified.push(capId);
-      }
-    });
-    return { switches: switches, noReplacement: noReplacement, degradedUntilVerified: degradedUntilVerified };
-  }
-
-  function provImpactList(title, items, cls) {
-    var body = items.length
-      ? "<ul style=\"margin:4px 0 0 16px;font-size:12.5px\">" + items.map(function (cid) {
-          return '<li class="' + cls + '">' + esc(PROV_CAP_DEFS[cid] || cid) + "</li>";
-        }).join("") + "</ul>"
-      : '<div class="help" style="margin-left:4px">none</div>';
-    return '<div style="margin-top:8px"><div class="help" style="font-weight:600">' + esc(title) + "</div>" + body + "</div>";
-  }
-
-  function provAction(act, id) {
-    var p = id ? findProv(id) : null;
-    if (act === "reload") { loadProviders(); return; }
-    if (act === "seed") { seedProviders(); return; }
-    if (act === "add") {
-      provState.form = { id: null, origName: "", name: "", type: "ai", enabled: true, endpoint: "", dataLocation: "cloud", error: "" };
-      render(); return;
-    }
-    if (act === "cancelform") { provState.form = null; render(); return; }
-    if (act === "cancelswap") {
-      provState.swap = null; provState.swapTarget = ""; provState.swapConfirmed = false; render(); return;
-    }
-    if (act === "swap-review") { provState.swapConfirmed = true; render(); return; }
-    if (act === "swap-confirm") { confirmProvSwap(); return; }
-    if (act === "expand") { provState.expanded = provState.expanded === id ? null : id; render(); return; }
-    if (!p) return;
-    if (act === "test") { testProv(p); return; }
-    if (act === "edit") {
-      provState.form = { id: p.id, origName: p.name, name: p.name, type: p.type, enabled: p.enabled, endpoint: p.endpoint || "", dataLocation: p.dataLocation, error: "" };
-      render(); return;
-    }
-    if (act === "swap") {
-      provState.swap = { from: p }; provState.swapTarget = ""; provState.swapConfirmed = false; render(); return;
-    }
-    if (act === "delete") {
-      if (!window.confirm('Delete provider "' + p.name + '"? Its stored key is also removed.')) return;
-      apiFetch("/api/providers/" + p.id, "DELETE").then(function () {
-        provState.notice = { text: "Deleted " + p.name + "." };
-        loadProviders();
-      }).catch(function (e) {
-        provState.notice = { text: "Delete failed: " + e.message, bad: true }; render();
-      });
+      provState.loading = false;
+      provState.error = "";
       return;
     }
-    if (act === "removekey") {
-      apiFetch("/api/providers/" + p.id + "/key", "DELETE").then(function () {
-        provState.notice = { text: "Key removed for " + p.name + "." };
-        loadProviders();
-      }).catch(function (e) {
-        provState.notice = { text: e.message, bad: true }; render();
-      });
-      return;
-    }
-  }
-
-  function saveProvForm(formEl) {
-    var base = provState.form;
-    var f = {
-      name: String(formEl.elements.pname.value || "").trim(),
-      type: formEl.elements.ptype.value,
-      dataLocation: formEl.elements.ploc.value,
-      endpoint: String(formEl.elements.pendpoint ? formEl.elements.pendpoint.value : "").trim(),
-      key: String(formEl.elements.pkey.value || "").trim(),
-      enabled: formEl.elements.penabled.checked
-    };
-    if (!f.name) { base.error = "Provider name is required."; render(); return; }
-    if (f.endpoint && f.dataLocation !== "local") { base.error = "Endpoint is only used for local providers."; render(); return; }
-    provState.saving = true; render();
-    var record = {
-      id: base.id || f.name.toLowerCase().replace(/[^a-z0-9_-]+/g, "-"),
-      name: f.name, type: f.type, enabled: f.enabled,
-      endpoint: f.dataLocation === "local" && f.endpoint ? f.endpoint : null,
-      dataLocation: f.dataLocation
-    };
-    apiFetch("/api/providers", "POST", record).then(function (data) {
-      var keyPart = f.key
-        ? apiFetch("/api/providers/" + data.provider.id + "/key", "POST", { key: f.key })
-        : Promise.resolve();
-      return keyPart.then(function () {
-        provState.saving = false; provState.form = null;
-        provState.notice = {
-          text: f.key
-            ? "Provider saved. Key stored server-side; the value is never shown again."
-            : "Provider saved."
-        };
-        loadProviders();
-      });
-    }).catch(function (e) {
-      provState.saving = false;
-      if (provState.form) provState.form.error = e.message;
+    provState.loading = true;
+    provState.error = "";
+    render();
+    apiFetch("/api/providers", "GET").then(function (data) {
+      provState.mode = "server";
+      provState.providers = Array.isArray(data.providers) ? data.providers : [];
+      provState.loaded = true;
+      provState.loading = false;
+      render();
+    }).catch(function () {
+      provState.mode = "standalone";
+      provState.providers = buildStandaloneProviders();
+      provState.loaded = true;
+      provState.loading = false;
+      provState.error = "";
       render();
     });
   }
 
-  function confirmProvSwap() {
-    var from = provState.swap.from;
-    var target = findProv(provState.swapTarget);
-    if (!target) return;
-    var merged = provCapsOf(target).slice();
-    provCapsOf(from).forEach(function (cid) { if (merged.indexOf(cid) === -1) merged.push(cid); });
-    apiFetch("/api/providers", "POST", {
-      id: target.id, name: target.name, type: target.type, enabled: target.enabled,
-      endpoint: target.endpoint, dataLocation: target.dataLocation, capabilityIds: merged
-    }).then(function () {
-      return apiFetch("/api/providers", "POST", {
-        id: from.id, name: from.name, type: from.type, enabled: false,
-        endpoint: from.endpoint, dataLocation: from.dataLocation,
-        capabilityIds: from.capabilityIds || []
-      });
-    }).then(function () {
-      provState.swap = null; provState.swapTarget = ""; provState.swapConfirmed = false;
-      provState.notice = { text: "Swapped to " + target.name + ". Test it now to confirm the swapped capabilities." };
-      loadProviders();
-    }).catch(function (e) {
-      provState.notice = { text: "Swap failed: " + e.message, bad: true }; render();
-    });
+  function activeProvidersList() {
+    return provState.mode === "server" && provState.providers.length
+      ? provState.providers
+      : buildStandaloneProviders();
   }
 
-  function provKeyPill(p) {
-    if (p.keyStatus === "present") return '<span class="pill good">key present</span>';
-    if (p.keyStatus === "failed") return '<span class="pill bad">failed test</span>';
-    if (p.keyStatus === "placeholder") return '<span class="pill warn">placeholder, not configured</span>';
-    return '<span class="pill">key missing</span>';
+  function provCapsOf(p) {
+    return (p.capabilityIds && p.capabilityIds.length) ? p.capabilityIds : (PROV_CAP_MAP[p.id] || []);
   }
 
-  function provRow(p) {
-    var caps = provCapsOf(p);
-    var expanded = provState.expanded === p.id;
-    var capHealth = provRowCapHealth(p);
-    var rowBusy = provState.testingId === p.id;
-    var lastLine =
-      p.lastTestResult === "pass" ? " — pass"
-      : p.lastTestResult === "fail" ? " — fail"
-      : " — not tested";
-    var left =
-      '<div class="label">' + esc(p.name) + ' <span class="badge">' + (PROV_TYPE_LABELS[p.type] || esc(p.type)) + "</span> " + provKeyPill(p) +
-      (p.enabled ? "" : ' <span class="pill warn">disabled — capabilities using this are degraded</span>') + "</div>" +
-      (p.dataLocation === "local" && p.endpoint ? '<div class="help">' + esc(p.endpoint) + " (local endpoint)</div>" : "") +
-      '<div class="help">' + (p.dataLocation === "local" ? "Local data" : "Cloud data") + " · Last tested " + esc(fmtTested(p.lastTestedAt)) + esc(lastLine) + "</div>" +
-      (p.lastTestResult === "fail" && p.lastTestReason ? '<div class="api-note">' + esc(p.lastTestReason) + "</div>" : "") +
-      (p.isPlaceholder ? '<div class="api-note">Placeholder, not configured.</div>' : "") +
-      '<div style="margin-top:6px"><button type="button" class="reset" data-prov-act="expand" data-id="' + esc(p.id) + '">' +
-        caps.length + " supplied (" + capHealth + ")</button></div>";
-    var ctrl =
-      '<div class="acts">' +
-      '<button class="btn ghost small" type="button" data-prov-act="test" data-id="' + esc(p.id) + '"' + (rowBusy ? " disabled" : "") + ">" + (rowBusy ? "Testing…" : "Test") + "</button>" +
-      '<button class="btn ghost small" type="button" data-prov-act="edit" data-id="' + esc(p.id) + '">Edit</button>' +
-      '<button class="btn ghost small" type="button" data-prov-act="swap" data-id="' + esc(p.id) + '">Swap</button>' +
-      '<button class="btn ghost small" type="button" data-prov-act="delete" data-id="' + esc(p.id) + '">Delete</button>' +
-      "</div>" +
-      '<label class="capline"><input type="checkbox" data-prov-toggle="' + esc(p.id) + '"' + (p.enabled ? " checked" : "") + ' aria-label="Enabled"> Enabled</label>';
-    var row = '<div class="api-row"><div>' + left + '</div><div class="api-ctrl">' + ctrl + "</div></div>";
-    if (expanded) {
-      var capHtml = caps.length
-        ? "<ul style=\"margin:6px 0 0 16px;font-size:12.5px\">" + caps.map(function (cid) {
-            var st = provCapState(cid);
-            return '<li><span class="' + (st === "healthy" ? "good" : "warn") + '">' + st + "</span> — " + esc(PROV_CAP_DEFS[cid] || cid) + "</li>";
-          }).join("") + "</ul>"
-        : '<div class="help">No capabilities recorded for this provider.</div>';
-      var keyAct = (p.hasKey || p.hasEnvKey)
-        ? '<div style="margin-top:8px"><button class="btn ghost small" type="button" data-prov-act="removekey" data-id="' + esc(p.id) + '">Remove stored key</button></div>'
-        : '<div class="help" style="margin-top:8px">No key stored. Use Edit to add one.</div>';
-      row += '<div class="api-row" style="background:var(--panel-2)"><div><div class="help" style="font-weight:600">Capabilities supplied by this provider</div>' +
-        capHtml + keyAct + '</div><div></div></div>';
-    }
-    return row;
+  function provStatusLabel(p) {
+    if (!p.enabled) return { cls: "tone-warn", text: "Disabled" };
+    if (p.keyStatus === "public") return { cls: "tone-good", text: "Public feed ready" };
+    if (p.keyStatus === "local") return { cls: "tone-info", text: "Local endpoint" };
+    if (p.keyStatus === "present") return { cls: "tone-good", text: "Server configured" };
+    if (p.keyStatus === "failed") return { cls: "tone-bad", text: "Last test failed" };
+    return { cls: "tone-warn", text: "Needs server env key" };
   }
 
-  function provFormHtml() {
-    var f = provState.form;
-    var isEdit = !!f.id;
-    var typeOptions = Object.keys(PROV_TYPE_LABELS).map(function (t) {
-      return '<option value="' + t + '"' + (f.type === t ? " selected" : "") + ">" + PROV_TYPE_LABELS[t] + "</option>";
-    }).join("");
-    return '<div class="prov-overlay"><div class="prov-modal">' +
-      "<h3>" + (isEdit ? "Edit provider: " + esc(f.origName || f.name) : "Add provider") + "</h3>" +
-      (f.error ? '<div class="err-text">' + esc(f.error) + "</div>" : "") +
-      '<form data-prov-form="1" autocomplete="off">' +
-      '<label>Name<input name="pname" value="' + esc(f.name) + '"></label>' +
-      '<label>Type<select name="ptype">' + typeOptions + "</select></label>" +
-      '<label>Data location<select name="ploc"><option value="cloud"' + (f.dataLocation === "cloud" ? " selected" : "") + ">cloud</option><option value=\"local\"" + (f.dataLocation === "local" ? " selected" : "") + ">local</option></select></label>" +
-      '<div data-prov-endpoint-row' + (f.dataLocation === "local" ? "" : " hidden") + '><label>Endpoint (local providers only)<input name="pendpoint" value="' + esc(f.endpoint || "") + '" placeholder="http://localhost:11434"></label></div>' +
-      "<label>" + (isEdit ? "Replace key (optional)" : "Key") + '<input type="password" name="pkey" placeholder="Paste key — sent to the server, then cleared"></label>' +
-      '<div class="help">Write-only. The value is stored server-side and never read back or displayed.</div>' +
-      '<label class="capline"><input type="checkbox" name="penabled"' + (f.enabled ? " checked" : "") + "> Enabled</label>" +
-      '<div class="acts" style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">' +
-      '<button class="btn ghost small" type="button" data-prov-act="cancelform">Cancel</button>' +
-      '<button class="btn small" type="submit"' + (provState.saving ? " disabled" : "") + ">" + (provState.saving ? "Saving…" : "Save provider") + "</button>" +
-      "</div></form></div></div>";
-  }
-
-  function provSwapHtml() {
-    var from = provState.swap.from;
-    var targets = provState.providers.filter(function (p) {
-      return p.type === from.type && p.id !== from.id;
-    });
-    var impact = provSwapImpact(from, provState.swapTarget);
-    var body;
-    if (!targets.length) {
-      body = '<div class="help" style="margin-top:10px">No replacement of this type exists yet. Add one first.</div>';
-    } else {
-      var options = '<option value="">— choose a replacement —</option>' + targets.map(function (p) {
-        return '<option value="' + esc(p.id) + '"' + (provState.swapTarget === p.id ? " selected" : "") + ">" + esc(p.name) + " (" + esc(p.keyStatus) + ")</option>";
-      }).join("");
-      var impactHtml = impact
-        ? '<div class="help" style="margin-top:8px;font-weight:600">Affected capabilities before confirming:</div>' +
-          provImpactList("Will switch to the replacement", impact.switches, "good") +
-          provImpactList("No replacement — these will have no supplier", impact.noReplacement, "bad") +
-          provImpactList("Degraded until the replacement is verified (test it)", impact.degradedUntilVerified, "warn")
-        : "";
-      body = '<label>Replacement (' + (PROV_TYPE_LABELS[from.type] || esc(from.type)) + ")</label>" +
-        '<select data-prov-swap-target="1">' + options + "</select>" + impactHtml;
-    }
-    return '<div class="prov-overlay"><div class="prov-modal">' +
-      "<h3>Swap provider: " + esc(from.name) + "</h3>" + body +
-      '<div class="acts" style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">' +
-      '<button class="btn ghost small" type="button" data-prov-act="cancelswap">Cancel</button>' +
-      '<button class="btn ghost small" type="button" data-prov-act="swap-review"' + (!provState.swapTarget || provState.swapConfirmed ? " disabled" : "") + ">" + (provState.swapConfirmed ? "Impact above" : "Review impact") + "</button>" +
-      '<button class="btn small" type="button" data-prov-act="swap-confirm"' + (!provState.swapTarget || !provState.swapConfirmed ? " disabled" : "") + ">Confirm swap</button>" +
-      "</div></div></div>";
-  }
-
-  function provNoticeHtml() {
-    if (!provState.notice) return "";
-    return '<div class="api-row"><div><div class="' + (provState.notice.bad ? "err-text" : "api-note") + '">' +
-      esc(provState.notice.text) + "</div></div><div></div></div>";
-  }
-
-  function renderProviders() {
-    if (provState.loading && !provState.loaded) {
-      return '<section class="card"><header><h2>Providers</h2><p>Loading providers…</p></header>' +
-        '<div class="empty">Loading…</div></section>';
-    }
-    if (provState.error) {
-      return '<section class="card"><header><h2>Providers</h2><p>Could not load providers.</p></header>' +
-        '<div class="api-row"><div><div class="err-text">' + esc(provState.error) + "</div>" +
-        '<div style="margin-top:8px"><button class="btn small" type="button" data-prov-act="reload">Retry</button></div></div><div></div></div></section>';
-    }
-    var head = '<section class="card"><header><h2>Providers</h2><p>Every AI model, job source, integration, maps, and platform provider in one list. Key values are write-only: they are stored server-side and never displayed again.</p></header>';
-    var body;
-    if (!provState.providers.length) {
-      body = provNoticeHtml() +
-        '<div class="empty">No providers yet. Seed the defaults or add one.</div>' +
-        '<div class="api-row"><div class="acts" style="display:flex;gap:8px">' +
-        '<button class="btn small" type="button" data-prov-act="seed">Seed the defaults</button>' +
-        '<button class="btn ghost small" type="button" data-prov-act="add">Add one</button>' +
-        "</div><div></div></div></section>";
-    } else {
-      body = provNoticeHtml() + provState.providers.map(provRow).join("") +
-        '<div class="api-group" style="border-bottom:0"><div class="acts" style="display:flex;gap:8px">' +
-        '<button class="btn ghost small" type="button" data-prov-act="seed">Seed defaults</button>' +
-        '<button class="btn ghost small" type="button" data-prov-act="add">Add provider</button>' +
-        "</div></div></section>";
-    }
-    var html = head + body;
-    if (provState.form) html += provFormHtml();
-    if (provState.swap) html += provSwapHtml();
-    return html;
-  }
-
-  // ---- API setup ----
-  function statusInfo(a) {
+  function apiStatusInfo(a) {
     var m = metaFor(a.id);
-    if (m.testing) return { cls: "info", text: "Testing…" };
-    if (!a.needsKey) return { cls: "info", text: "No key needed" };
-    if (!m.configured) return { cls: "", text: "Not set" };
-    if (m.status === "failed") return { cls: "bad", text: "Test failed" };
-    if (m.lastTested && m.status === "ok") return { cls: "good", text: "Connected" };
-    if (m.source === "env") return { cls: "info", text: "Server key (.env)" };
-    if (m.source === "user") return { cls: "warn", text: "Key saved, not tested" };
-    return { cls: "warn", text: "Key saved, not tested" };
+    if (m.testing) return { cls: "tone-info", text: "Checking…" };
+    if (!a.needsKey) {
+      if (a.group === "Local AI") return { cls: "tone-info", text: "Local endpoint" };
+      return { cls: "tone-good", text: "Public feed active" };
+    }
+    if (a.id === "gmaps" && standaloneStatus.mapsConfigured) {
+      return { cls: "tone-good", text: "Server key configured" };
+    }
+    if (!m.configured) return { cls: "", text: authToken ? "Not configured" : "Managed via server env" };
+    if (m.status === "failed") return { cls: "tone-bad", text: "Connection failed" };
+    if (m.status === "ok") return { cls: "tone-good", text: "Connected" };
+    if (m.source === "env") return { cls: "tone-good", text: "Server key configured" };
+    return { cls: "tone-warn", text: "Saved on server" };
   }
 
-  function apiRow(a) {
-    var m = metaFor(a.id), st = statusInfo(a), note = apiNote[a.id] || "";
-    var ctrl;
-    if (a.needsKey && !m.configured) {
-      ctrl = '<form data-api-form="' + a.id + '" autocomplete="off">' +
-        '<input type="password" name="apikey" placeholder="Paste key" aria-label="' + a.name + ' API key">' +
-        '<button class="btn small" type="submit">Save key</button></form>';
-    } else {
-      ctrl = '<div class="acts">' +
-        '<button class="btn ghost small" type="button" data-api-act="test" data-id="' + a.id + '"' + (m.testing ? " disabled" : "") + ">Test connection</button>" +
-        (a.needsKey && m.source === "user" ? '<button class="btn ghost small" type="button" data-api-act="remove" data-id="' + a.id + '">Remove key</button>' : "") +
-        "</div>";
+  // ---- Render helpers ----
+  function renderControl(item) {
+    var v = draft[item.key];
+    var id = "f_" + item.key.replace(/[^a-zA-Z0-9_]/g, "_");
+    var err = validate(item, v);
+    var invalidCls = err ? " class=\"invalid\"" : "";
+
+    if (item.type === "boolean") {
+      var on = Boolean(v);
+      return '<button type="button" class="switch-btn" id="' + id + '" data-bool-k="' + esc(item.key) + '" aria-pressed="' + on + '">' +
+        '<span class="switch-track" aria-hidden="true"></span>' +
+        '<span>' + (on ? "Enabled" : "Off") + "</span></button>";
     }
-    if (a.cap) {
-      ctrl += '<label class="capline">Monthly cap (USD) <input type="number" min="0" max="500" data-api-cap="' + a.id + '" value="' +
-        (m.cap == null ? "" : m.cap) + '" placeholder="No cap" aria-label="' + a.name + ' monthly cap"></label>';
+    if (item.type === "segmented") {
+      return '<div class="segmented full" role="group" aria-label="' + esc(item.label) + '">' +
+        item.options.map(function (opt) {
+          var sel = String(v) === String(opt.value);
+          return '<button type="button" data-seg-k="' + esc(item.key) + '" data-seg-v="' + esc(opt.value) + '" aria-pressed="' + sel + '">' +
+            esc(opt.label) + "</button>";
+        }).join("") + "</div>";
     }
-    return '<div class="api-row">' +
-      '<div><div class="label">' + a.name + ' <span class="badge">' + a.group + '</span> <span class="pill ' + st.cls + '">' + st.text + "</span></div>" +
-        '<div class="help">' + a.help + "</div>" +
-        '<div class="help">' + (m.lastTested ? "Last tested " + new Date(m.lastTested).toLocaleString() : "Never tested") + "</div>" +
-        (note ? '<div class="api-note">' + note + "</div>" : "") +
-      "</div>" +
-      '<div class="api-ctrl">' + ctrl + "</div></div>";
+    if (item.type === "select") {
+      return '<select id="' + id + '" data-k="' + esc(item.key) + '"' + invalidCls + ' aria-label="' + esc(item.label) + '">' +
+        item.options.map(function (opt) {
+          var val = typeof opt === "string" ? opt : opt.value;
+          var lbl = typeof opt === "string" ? opt : opt.label;
+          return '<option value="' + esc(val) + '"' + (String(val) === String(v) ? " selected" : "") + ">" + esc(lbl) + "</option>";
+        }).join("") + "</select>";
+    }
+    if (item.type === "number") {
+      var numVal = (typeof v === "number" && !isNaN(v)) ? String(v) : "";
+      return '<input type="number" id="' + id + '" data-k="' + esc(item.key) + '"' + invalidCls +
+        ' min="' + item.min + '" max="' + item.max + '" value="' + esc(numVal) + '" aria-label="' + esc(item.label) + '">';
+    }
+    return '<input type="' + (item.type === "url" ? "url" : "text") + '" id="' + id + '" data-k="' + esc(item.key) + '"' +
+      invalidCls + ' value="' + esc(v) + '" aria-label="' + esc(item.label) + '">';
   }
 
-  function renderApis() {
-    var html = '<section class="card"><header><h2>API setup</h2>' +
-      '<p>Keys are write-only. Once saved, a key is never shown again, only its status. These actions apply right away and do not wait for Save changes.</p></header>';
+  function renderRegistryRows(items, errs) {
+    return items.map(function (it) {
+      var isDirty = JSON.stringify(draft[it.key]) !== JSON.stringify(saved[it.key]);
+      var err = errs[it.key] || "";
+      return '<div class="row-item' + (isDirty ? " is-dirty" : "") + '" data-row-k="' + esc(it.key) + '">' +
+        '<div>' +
+          '<div class="row-title">' + esc(it.label) + '</div>' +
+          '<div class="row-help">' + esc(it.help) + '</div>' +
+        '</div>' +
+        '<div class="ctrl">' +
+          renderControl(it) +
+          '<div class="ctrl-foot" data-foot-k="' + esc(it.key) + '">' +
+            (err ? '<span class="err-text">' + esc(err) + '</span>' : '<span></span>') +
+            (isDirty ? '<button type="button" class="link-btn" data-reset="' + esc(it.key) + '">Reset</button>' : '') +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+  }
+
+  function renderLanesBlock(q) {
+    var lanes = readLanes();
+    var filtered = !q ? lanes : lanes.filter(function (l) {
+      return ("search lanes columbus jobs " + l.label + " " + l.shortLabel).toLowerCase().indexOf(q) !== -1;
+    });
+    if (!filtered.length) return "";
+    var activeCount = lanes.filter(function (l) { return l.active; }).length;
+    return '<div class="group-divider">Active search lanes · ' + activeCount + ' of ' + lanes.length + ' enabled</div>' +
+      '<div class="lane-grid" role="group" aria-label="Active search lanes">' +
+        filtered.map(function (lane) {
+          return '<button type="button" class="lane-btn" data-toggle-lane="' + esc(lane.id) + '" aria-pressed="' + Boolean(lane.active) + '">' +
+            esc(lane.label) +
+          '</button>';
+        }).join("") +
+      '</div>';
+  }
+
+  function renderProfileSection(q) {
+    var p = readProfileSnapshot();
+    var fieldDefs = [
+      { id: "headline", label: "Headline lock (L1)", help: p.headline ? "Current: " + p.headline : "Blocks lower-priority resume imports from replacing your headline.", locked: p.locks.headline },
+      { id: "bio", label: "Summary bio lock (L1)", help: "Protects your manual profile bio against resume parsing and AI patches.", locked: p.locks.bio },
+      { id: "location", label: "Location lock (L1)", help: p.location ? "Current: " + p.location : "Keeps your studio/metro location locked during imports.", locked: p.locks.location }
+    ];
+    var matchedFields = !q ? fieldDefs : fieldDefs.filter(function (f) {
+      return ("profile lock precedence canonical l1 " + f.label + " " + f.help).toLowerCase().indexOf(q) !== -1;
+    });
+    var matchedRoles = !q ? p.roles : p.roles.filter(function (r) {
+      var text = "profile work history role lock l1 " + (r.position || "") + " " + (r.company || "");
+      return text.toLowerCase().indexOf(q) !== -1;
+    });
+    var matchActions = !q || "sync all 6 sources precedence manager compiled context packet profile".indexOf(q) !== -1;
+    if (!matchedFields.length && !matchedRoles.length && !matchActions) return "";
+
+    var totalLocks = (p.locks.headline ? 1 : 0) + (p.locks.bio ? 1 : 0) + (p.locks.location ? 1 : 0) +
+      p.roles.filter(function (r) { return Boolean(p.locks.roles[r.id]); }).length;
+
+    var html = '<section class="panel">' +
+      '<header class="panel-head"><div><h2>Profile & Locks</h2><p>' + esc(VALID_SECTIONS.profile.desc) + '</p></div>' +
+      '<div class="btn-group">' +
+        '<button type="button" class="btn secondary sm" data-profile-act="sync-all">Sync all 6 sources</button>' +
+      '</div></header>' +
+      '<div class="summary-strip">' +
+        '<span><strong>' + esc(p.fullName) + '</strong></span>' +
+        '<span><strong>' + p.sourcesCount + '</strong> pipelines</span>' +
+        '<span><strong>' + p.skillsCount + '</strong> skills</span>' +
+        '<span><strong>' + totalLocks + '</strong> L1 locks active</span>' +
+        '<span>Updated ' + esc(fmtTime(p.updatedAt)) + '</span>' +
+      '</div>';
+
+    if (matchedFields.length) {
+      html += '<div class="group-divider">Identity precedence locks (apply immediately)</div>';
+      html += matchedFields.map(function (f) {
+        return '<div class="row-item">' +
+          '<div>' +
+            '<div class="row-title">' + esc(f.label) + '</div>' +
+            '<div class="row-help">' + esc(f.help) + '</div>' +
+          '</div>' +
+          '<div class="ctrl">' +
+            '<button type="button" class="switch-btn lock" data-toggle-lock="' + esc(f.id) + '" aria-pressed="' + f.locked + '">' +
+              '<span class="switch-track" aria-hidden="true"></span>' +
+              '<span>' + (f.locked ? "L1 Locked" : "Unlocked") + '</span>' +
+            '</button>' +
+          '</div>' +
+        '</div>';
+      }).join("");
+    }
+
+    if (matchedRoles.length) {
+      html += '<div class="group-divider">Work chronology locks</div>';
+      html += matchedRoles.map(function (role) {
+        var locked = Boolean(p.locks.roles[role.id]);
+        var dates = [role.startDate, role.endDate || "Present"].filter(Boolean).join(" – ");
+        return '<div class="row-item">' +
+          '<div>' +
+            '<div class="row-title">' + esc(role.position || "Untitled role") + '</div>' +
+            '<div class="meta-line">' +
+              '<span>' + esc(role.company || "Organization") + '</span>' +
+              (dates ? '<span class="meta-sep">·</span><span>' + esc(dates) + '</span>' : '') +
+            '</div>' +
+          '</div>' +
+          '<div class="ctrl">' +
+            '<button type="button" class="switch-btn lock" data-toggle-role-lock="' + esc(role.id) + '" aria-pressed="' + locked + '">' +
+              '<span class="switch-track" aria-hidden="true"></span>' +
+              '<span>' + (locked ? "L1 Locked" : "Unlocked") + '</span>' +
+            '</button>' +
+          '</div>' +
+        '</div>';
+      }).join("");
+    } else if (!q) {
+      html += '<div class="row-item"><div><div class="row-title">Work chronology locks</div>' +
+        '<div class="row-help">Open the Profile tab once to initialize or add roles to lock individually.</div></div>' +
+        '<div class="ctrl-inline"><button type="button" class="btn secondary sm" data-profile-view="social">Open Profile</button></div></div>';
+    }
+
+    if (matchActions) {
+      html += '<div class="group-divider">Canonical Profile views</div>' +
+        '<div class="row-item">' +
+          '<div><div class="row-title">Source authority & compiled context</div>' +
+          '<div class="row-help">Inspect the full L1–L6 ranking table or copy the compiled prompt packet.</div></div>' +
+          '<div class="ctrl-inline">' +
+            '<button type="button" class="btn secondary sm" data-profile-view="precedence">Sync Manager</button>' +
+            '<button type="button" class="btn secondary sm" data-profile-view="compiled">Compiled Context</button>' +
+          '</div>' +
+        '</div>';
+    }
+
+    return html + '</section>';
+  }
+
+  function renderApisSection(q) {
+    var list = !q ? APIS : APIS.filter(function (a) {
+      return ("api setup connection key cap " + a.name + " " + a.group + " " + a.help).toLowerCase().indexOf(q) !== -1;
+    });
+    if (!list.length) return "";
+
+    var html = '<section class="panel">' +
+      '<header class="panel-head"><div><h2>API Setup</h2>' +
+      '<p>' + (authToken
+        ? "Write-only server keys apply immediately. Keys are never echoed back or written to browser storage."
+        : "Read-only availability check for this standalone session. Private API keys stay on the server via environment variables; monthly caps and endpoint URLs save locally.") +
+      '</p></div>' +
+      '<div class="btn-group">' +
+        '<button type="button" class="btn secondary sm" data-api-refresh="1">' + (standaloneStatus.loading ? "Checking…" : "Refresh status") + '</button>' +
+      '</div></header>';
+
     var lastGroup = "";
-    APIS.forEach(function (a) {
-      if (a.group !== lastGroup) { html += '<div class="api-group">' + a.group + "</div>"; lastGroup = a.group; }
-      html += apiRow(a);
+    list.forEach(function (a) {
+      if (a.group !== lastGroup) {
+        html += '<div class="group-divider">' + esc(a.group) + '</div>';
+        lastGroup = a.group;
+      }
+      var m = metaFor(a.id);
+      var st = apiStatusInfo(a);
+      var note = apiNote[a.id] || "";
+      var ctrl = "";
+
+      if (authToken && a.needsKey && !m.configured) {
+        ctrl = '<form class="inline-form" data-api-form="' + esc(a.id) + '" autocomplete="off">' +
+          '<input type="password" name="apikey" placeholder="Paste server key" aria-label="' + esc(a.name) + ' server key">' +
+          '<button class="btn sm" type="submit">Save key</button></form>';
+      } else if (authToken) {
+        ctrl = '<div class="ctrl-inline">' +
+          '<button class="btn secondary sm" type="button" data-api-act="test" data-id="' + esc(a.id) + '"' + (m.testing ? " disabled" : "") + '>' + (m.testing ? "Testing…" : "Test") + '</button>' +
+          (a.needsKey && m.source === "user" ? '<button class="btn danger sm" type="button" data-api-act="remove" data-id="' + esc(a.id) + '">Remove key</button>' : '') +
+          '</div>';
+      } else if (a.group === "Local AI") {
+        ctrl = '<div class="ctrl-inline">' +
+          '<button class="btn secondary sm" type="button" data-jump-sec="ai">Edit local URL</button>' +
+          '</div>';
+      } else if (!a.needsKey) {
+        ctrl = '<div class="ctrl-inline"><span class="mono tone-good">Ready</span></div>';
+      } else if (a.id === "gmaps" && standaloneStatus.mapsConfigured) {
+        ctrl = '<div class="ctrl-inline"><span class="mono tone-good">Env active</span></div>';
+      } else {
+        ctrl = '<div class="ctrl-inline"><span class="meta-line">Configure in server env</span></div>';
+      }
+
+      if (a.cap) {
+        ctrl += '<label class="cap-row">Monthly cap (USD)' +
+          '<input type="number" min="0" max="500" data-api-cap="' + esc(a.id) + '" value="' + (m.cap == null ? "" : esc(m.cap)) + '" placeholder="None" aria-label="' + esc(a.name) + ' monthly cap"></label>';
+      }
+
+      html += '<div class="row-item align-top">' +
+        '<div>' +
+          '<div class="row-title">' + esc(a.name) + '</div>' +
+          '<div class="meta-line">' +
+            '<span class="' + esc(st.cls) + '">' + esc(st.text) + '</span>' +
+            '<span class="meta-sep">·</span>' +
+            '<span>' + esc(a.needsKey ? "Server credential" : "No key required") + '</span>' +
+            (m.lastTested ? '<span class="meta-sep">·</span><span>Checked ' + esc(fmtDateTime(m.lastTested)) + '</span>' : '') +
+          '</div>' +
+          '<div class="row-help">' + esc(a.help) + '</div>' +
+          (note ? '<div class="row-note">' + esc(note) + '</div>' : '') +
+        '</div>' +
+        '<div class="ctrl">' + ctrl + '</div>' +
+      '</div>';
     });
-    return html + "</section>";
+
+    return html + '</section>';
   }
 
-  function testApi(id) {
-    var a = findApi(id); if (!a) return;
-    apiNote[id] = "";
-    setMeta(id, { testing: true });
-    render();
-    apiFetch("/api/settings/keys/test", "POST", { service: id }).then(function (data) {
-      setMeta(id, { testing: false, status: data.ok ? "ok" : "failed", lastTested: new Date().toISOString() });
-      apiNote[id] = data.ok ? (data.note || "Test passed.") : (data.note || "Test failed.");
-      render();
-    }).catch(function (e) {
-      setMeta(id, { testing: false, status: "failed", lastTested: new Date().toISOString() });
-      apiNote[id] = e.message;
-      render();
+  function renderProvidersSection(q) {
+    var list = activeProvidersList();
+    var filtered = !q ? list : list.filter(function (p) {
+      var capsText = provCapsOf(p).map(function (c) { return PROV_CAP_DEFS[c] || c; }).join(" ");
+      return ("provider model source capability " + p.name + " " + p.type + " " + capsText).toLowerCase().indexOf(q) !== -1;
     });
-  }
+    if (!filtered.length) return "";
 
-  function saveKey(id, input) {
-    var a = findApi(id); if (!a) return;
-    var value = String(input.value || "").trim();
-    if (!value) { apiNote[id] = "Paste a key first."; render(); return; }
-    if (value.length > 600) { apiNote[id] = "That looks too long to be a key."; render(); return; }
-    // Real: the key goes straight to the server over HTTPS and is stored per-user.
-    // This page keeps only the returned status, never the key.
-    apiFetch("/api/settings/keys", "POST", { service: id, key: value }).then(function () {
-      input.value = "";
-      setMeta(id, { configured: true, status: "", lastTested: null, testing: false, source: "user" });
-      apiNote[id] = "Key saved. Test the connection to confirm it works.";
-      render();
-      try {
-        window.parent.postMessage({ type: "career-engine:settings-keys-updated", service: id }, window.location.origin);
-      } catch (err) {}
-    }).catch(function (e) {
-      apiNote[id] = e.message;
-      render();
-    });
-  }
+    var enabledCount = list.filter(function (p) { return p.enabled; }).length;
+    var html = '<section class="panel">' +
+      '<header class="panel-head"><div><h2>Providers</h2><p>' +
+      (provState.mode === "server"
+        ? "Connected to the account provider registry. Toggle, test, or swap active capability suppliers."
+        : "Showing workspace provider preferences saved in this browser. Toggle suppliers on or off to keep tools aligned in standalone mode.") +
+      '</p></div>' +
+      '<div class="btn-group">' +
+        (provState.mode === "server" ? '<button type="button" class="btn secondary sm" data-prov-act="reload">Refresh</button>' : '') +
+      '</div></header>' +
+      '<div class="summary-strip">' +
+        '<span><strong>' + enabledCount + '</strong> of <strong>' + list.length + '</strong> enabled</span>' +
+        '<span>Mode: ' + (provState.mode === "server" ? "Server synced" : "Standalone browser") + '</span>' +
+      '</div>';
 
-  function removeKey(id) {
-    apiFetch("/api/settings/keys/" + id, "DELETE").then(function () {
-      setMeta(id, { configured: false, status: "", lastTested: null, testing: false, source: "none" });
-      apiNote[id] = "Key removed.";
-      render();
-      try {
-        window.parent.postMessage({ type: "career-engine:settings-keys-updated", service: id }, window.location.origin);
-      } catch (err) {}
-    }).catch(function (e) {
-      apiNote[id] = e.message;
-      render();
-    });
-  }
-
-  function setCap(id, raw) {
-    var v = String(raw).trim();
-    if (v === "") { setMeta(id, { cap: null }); apiNote[id] = "Cap removed."; }
-    else {
-      var n = Number(v);
-      if (isNaN(n) || n < 0 || n > 500) { apiNote[id] = "Cap must be between 0 and 500."; render(); return; }
-      setMeta(id, { cap: n }); apiNote[id] = "Cap saved.";
+    if (provState.notice) {
+      html += '<div class="row-item sub-detail"><div class="row-note' + (provState.notice.bad ? " bad" : "") + '">' + esc(provState.notice.text) + '</div></div>';
     }
-    render();
+
+    filtered.forEach(function (p) {
+      var caps = provCapsOf(p);
+      var st = provStatusLabel(p);
+      var expanded = provState.expanded === p.id;
+      var deleting = confirmDeleteProvId === p.id;
+      html += '<div class="row-item align-top">' +
+        '<div>' +
+          '<div class="row-title">' + esc(p.name) + '</div>' +
+          '<div class="meta-line">' +
+            '<span>' + esc(PROV_TYPE_LABELS[p.type] || p.type) + '</span>' +
+            '<span class="meta-sep">·</span>' +
+            '<span class="' + esc(st.cls) + '">' + esc(st.text) + '</span>' +
+            '<span class="meta-sep">·</span>' +
+            '<span>' + esc(p.dataLocation === "local" ? "Local" : "Cloud") + '</span>' +
+            '<span class="meta-sep">·</span>' +
+            '<button type="button" class="link-btn" data-prov-act="expand" data-id="' + esc(p.id) + '">' +
+              caps.length + ' capabilit' + (caps.length === 1 ? "y" : "ies") + (expanded ? " (hide)" : "") +
+            '</button>' +
+          '</div>' +
+          (p.dataLocation === "local" && p.endpoint ? '<div class="row-help mono">' + esc(p.endpoint) + '</div>' : '') +
+        '</div>' +
+        '<div class="ctrl"><div class="ctrl-inline">' +
+          (provState.mode === "server"
+            ? '<button type="button" class="btn secondary sm" data-prov-act="test" data-id="' + esc(p.id) + '"' + (provState.testingId === p.id ? " disabled" : "") + '>' + (provState.testingId === p.id ? "Testing…" : "Test") + '</button>' +
+              (deleting
+                ? '<button type="button" class="btn danger sm" data-prov-act="delete-confirm" data-id="' + esc(p.id) + '">Confirm delete</button>' +
+                  '<button type="button" class="btn secondary sm" data-prov-act="delete-cancel">Cancel</button>'
+                : '<button type="button" class="btn secondary sm" data-prov-act="delete-arm" data-id="' + esc(p.id) + '">Delete</button>')
+            : '') +
+          '<button type="button" class="switch-btn" data-prov-toggle="' + esc(p.id) + '" aria-pressed="' + Boolean(p.enabled) + '">' +
+            '<span class="switch-track" aria-hidden="true"></span>' +
+            '<span>' + (p.enabled ? "Enabled" : "Off") + '</span>' +
+          '</button>' +
+        '</div></div>' +
+      '</div>';
+
+      if (expanded) {
+        html += '<div class="row-item sub-detail">' +
+          '<div class="row-help">Capabilities supplied by ' + esc(p.name) + '</div>' +
+          (caps.length
+            ? '<ul class="cap-list">' + caps.map(function (cid) {
+                return '<li>' + esc(PROV_CAP_DEFS[cid] || cid) + '</li>';
+              }).join("") + '</ul>'
+            : '<div class="row-help">No mapped capabilities.</div>') +
+        '</div>';
+      }
+    });
+
+    return html + '</section>';
+  }
+
+  function renderModulesSection(q) {
+    var sk = readSkillsSnapshot();
+    var showSkills = !q || "skills graph target role manager gear career launch system".indexOf(q) !== -1;
+    var showXelime = !q || "xelime system workspace gear main ui career doc profile columbus jobs".indexOf(q) !== -1;
+    if (!showSkills && !showXelime) return "";
+
+    var html = '<section class="panel">' +
+      '<header class="panel-head"><div><h2>Skills & Modules</h2><p>' + esc(VALID_SECTIONS.modules.desc) + '</p></div></header>';
+
+    if (showSkills) {
+      html += '<div class="group-divider">Skills Graph (Career Launch System)</div>';
+      var roleCtrl = sk.roles.length
+        ? '<select data-skills-role="1" aria-label="Active Skills target role">' +
+            sk.roles.map(function (r) {
+              return '<option value="' + esc(r.id) + '"' + (r.id === sk.currentRoleId ? " selected" : "") + '>' + esc(r.name) + '</option>';
+            }).join("") +
+          '</select>'
+        : '<span class="row-help">Open the Skills tab once to load target roles.</span>';
+
+      html += '<div class="row-item">' +
+        '<div>' +
+          '<div class="row-title">Active target role</div>' +
+          '<div class="meta-line"><span>' + sk.roles.length + ' roles</span><span class="meta-sep">·</span><span>' + sk.skillsCount + ' tracked skills</span></div>' +
+          '<div class="row-help">Switches the focused target role inside the Skills graph immediately.</div>' +
+        '</div>' +
+        '<div class="ctrl">' + roleCtrl + '</div>' +
+      '</div>' +
+      '<div class="row-item">' +
+        '<div>' +
+          '<div class="row-title">Role manager & requirements</div>' +
+          '<div class="row-help">Add, rename, or adjust required skill tiers inside the Skills graph overlay.</div>' +
+        '</div>' +
+        '<div class="ctrl-inline">' +
+          '<button type="button" class="btn secondary sm" data-skills-act="open-role-manager">Open Role Manager in Skills</button>' +
+        '</div>' +
+      '</div>';
+    }
+
+    if (showXelime) {
+      html += '<div class="group-divider">Routed workspace modules</div>' +
+        '<div class="row-item">' +
+          '<div>' +
+            '<div class="row-title">XELIME System & shortcuts</div>' +
+            '<div class="row-help">All workspace gear buttons route straight into this Settings hub. Jump directly to any module below.</div>' +
+          '</div>' +
+          '<div class="ctrl-inline">' +
+            '<button type="button" class="btn secondary sm" data-open-tab="xcms">XELIME System</button>' +
+            '<button type="button" class="btn secondary sm" data-open-tab="mainUi">Main UI</button>' +
+            '<button type="button" class="btn secondary sm" data-open-tab="resume">Career Doc</button>' +
+            '<button type="button" class="btn secondary sm" data-open-tab="jobs">Columbus Jobs</button>' +
+          '</div>' +
+        '</div>';
+    }
+
+    return html + '</section>';
+  }
+
+  function renderAppearanceExtras(q) {
+    var showTheme = !q || "main ui color theme light dark appearance mode".indexOf(q) !== -1;
+    var showData = !q || "export workspace backup json reset sample data restore records".indexOf(q) !== -1;
+    var html = "";
+    if (showTheme) {
+      html += '<div class="row-item">' +
+        '<div>' +
+          '<div class="row-title">Main UI surface theme</div>' +
+          '<div class="row-help">Applies immediately to the embedded Main UI workspace without altering saved records.</div>' +
+        '</div>' +
+        '<div class="ctrl">' +
+          '<div class="segmented full" role="group" aria-label="Main UI surface theme">' +
+            '<button type="button" data-main-theme="light" aria-pressed="' + (mainTheme === "light") + '">Light</button>' +
+            '<button type="button" data-main-theme="dark" aria-pressed="' + (mainTheme === "dark") + '">Dark</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }
+    if (showData) {
+      html += '<div class="group-divider">Workspace data & backups</div>' +
+        '<div class="row-item">' +
+          '<div>' +
+            '<div class="row-title">Export full Main UI workspace</div>' +
+            '<div class="row-help">Download a JSON copy of your career records and preferences. No API keys are exported.</div>' +
+          '</div>' +
+          '<div class="ctrl-inline">' +
+            '<button type="button" class="btn secondary sm" data-ws-act="export-main-ui">Export workspace</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="row-item">' +
+          '<div>' +
+            '<div class="row-title">Reset sample workspace</div>' +
+            '<div class="row-help">Restores Main UI starter examples in this browser. Your unified Settings version stays intact.</div>' +
+          '</div>' +
+          '<div class="ctrl-inline">' +
+            (confirmResetArmed
+              ? '<button type="button" class="btn danger sm" data-ws-act="reset-confirm">Confirm reset</button>' +
+                '<button type="button" class="btn secondary sm" data-ws-act="reset-cancel">Cancel</button>'
+              : '<button type="button" class="btn danger sm" data-ws-act="reset-arm">Reset sample data</button>') +
+          '</div>' +
+        '</div>';
+    }
+    return html;
   }
 
   function render() {
     var nav = document.getElementById("nav");
-    nav.innerHTML = REGISTRY.map(function (s) {
-      return '<button type="button" data-sec="' + s.id + '" aria-current="' + (s.id === active) + '">' + s.title + "</button>";
+    nav.innerHTML = SECTIONS.map(function (sec) {
+      return '<button type="button" data-sec="' + esc(sec.id) + '" aria-current="' + (!query.trim() && sec.id === active) + '">' +
+        '<span>' + esc(sec.title) + '</span>' +
+        '<span class="nav-meta-slot nav-count">' + esc(sectionCountLabel(sec.id)) + '</span>' +
+      '</button>';
     }).join("");
 
     var q = query.trim().toLowerCase();
     var errs = errorsNow();
     var html = "";
-    REGISTRY.forEach(function (sec) {
-      if (sec.id === "apis") {
-        if (!q && active === "apis") html += renderApis();
-        return;
-      }
-      if (sec.id === "providers") {
-        if (!q && active === "providers") html += renderProviders();
-        return;
-      }
+
+    SECTIONS.forEach(function (sec) {
       if (!q && sec.id !== active) return;
+
+      if (sec.id === "profile") { html += renderProfileSection(q); return; }
+      if (sec.id === "apis") { html += renderApisSection(q); return; }
+      if (sec.id === "providers") { html += renderProvidersSection(q); return; }
+      if (sec.id === "modules") { html += renderModulesSection(q); return; }
+
       var items = sec.items.filter(function (it) {
-        return !q || (it.label + " " + it.help + " " + it.key).toLowerCase().indexOf(q) !== -1;
+        return !q || (sec.title + " " + it.label + " " + it.help + " " + it.key).toLowerCase().indexOf(q) !== -1;
       });
-      if (!items.length) return;
-      html += '<section class="card"><header><h2>' + sec.title + '</h2><p>' + sec.desc + '</p></header>';
-      items.forEach(function (it) {
-        var isDirty = JSON.stringify(draft[it.key]) !== JSON.stringify(saved[it.key]);
-        var badge = it.scope === "global" ? '<span class="badge">global</span>' : "";
-        var resetBtn = isDirty ? '<button type="button" class="reset" data-reset="' + it.key + '">Reset to saved</button>' : "";
-        html += '<div class="setting' + (isDirty ? " dirty" : "") + '">' +
-          '<div><div class="label">' + it.label + badge + '</div><div class="help">' + it.help + "</div></div>" +
-          '<div class="control">' + control(it) +
-            '<div class="row">' + (errs[it.key] ? '<span class="err-text">' + errs[it.key] + "</span>" : "<span></span>") + resetBtn + "</div>" +
-          "</div></div>";
-      });
-      html += "</section>";
-    });
-    if (!html) html = '<div class="card empty">No settings match "' + query + '".</div>';
-    document.getElementById("content").innerHTML = html;
-    refreshBar();
-  }
+      var extras = "";
+      if (sec.id === "jobs") extras = renderLanesBlock(q);
+      if (sec.id === "ui") extras = renderAppearanceExtras(q);
 
-  function setDraft(key, raw) {
-    var it = ALL[key];
-    var v;
-    if (it.type === "boolean") v = raw;
-    else if (it.type === "number") v = raw === "" ? NaN : Number(raw);
-    else v = raw;
-    draft[key] = v;
-  }
+      if (!items.length && !extras) return;
+      html += '<section class="panel">' +
+        '<header class="panel-head"><div><h2>' + esc(sec.title) + '</h2><p>' + esc(sec.desc) + '</p></div></header>';
 
-  // Events
-  document.getElementById("nav").addEventListener("click", function (e) {
-    var b = e.target.closest("[data-sec]"); if (!b) return;
-    active = b.getAttribute("data-sec"); query = ""; document.getElementById("search").value = ""; render(); if (active === "providers" && !provState.loaded && !provState.loading) loadProviders();
-  });
-  document.getElementById("content").addEventListener("input", function (e) {
-    var el = e.target, k = el.getAttribute("data-k"); if (!k) return;
-    setDraft(k, el.type === "checkbox" ? el.checked : el.value);
-    render();
-    var again = document.querySelector('[data-k="' + k + '"]'); if (again) again.focus();
-  });
-  document.getElementById("content").addEventListener("change", function (e) {
-    var el = e.target;
-    if (el.hasAttribute && el.hasAttribute("data-prov-toggle")) {
-      var ptp = findProv(el.getAttribute("data-prov-toggle"));
-      if (ptp) {
-        apiFetch("/api/providers", "POST", {
-          id: ptp.id, name: ptp.name, type: ptp.type, enabled: el.checked,
-          endpoint: ptp.endpoint, dataLocation: ptp.dataLocation, capabilityIds: ptp.capabilityIds || []
-        }).then(function () { loadProviders(); }).catch(function (err2) {
-          provState.notice = { text: err2.message, bad: true }; render();
-        });
+      if (sec.id === "ai") {
+        var wsItems = items.filter(function (it) { return it.key.indexOf("ai.") === 0; });
+        var docItems = items.filter(function (it) { return it.key.indexOf("doc.") === 0; });
+        if (wsItems.length) html += '<div class="group-divider">Workspace AI defaults</div>' + renderRegistryRows(wsItems, errs);
+        if (docItems.length) html += '<div class="group-divider">Career Doc model & export defaults</div>' + renderRegistryRows(docItems, errs);
+      } else {
+        html += renderRegistryRows(items, errs);
       }
-      return;
+
+      html += extras + '</section>';
+    });
+
+    if (!html) {
+      html = '<section class="panel"><div class="empty">' +
+        '<div>No settings match "' + esc(query.trim()) + '".</div>' +
+        '<button type="button" class="btn secondary sm" data-clear-search="1">Clear search</button>' +
+      '</div></section>';
     }
-    if (el.hasAttribute && el.hasAttribute("data-prov-swap-target")) {
-      provState.swapTarget = el.value; provState.swapConfirmed = false; render(); return;
+
+    document.getElementById("content").innerHTML = html;
+    refreshToolbar();
+  }
+
+  function updateRowInPlace(key) {
+    var it = ALL[key];
+    if (!it) return;
+    var row = document.querySelector('[data-row-k="' + CSS.escape(key) + '"]');
+    var input = document.querySelector('[data-k="' + CSS.escape(key) + '"]');
+    var foot = document.querySelector('[data-foot-k="' + CSS.escape(key) + '"]');
+    var isDirty = JSON.stringify(draft[key]) !== JSON.stringify(saved[key]);
+    var err = validate(it, draft[key]);
+    if (row) row.classList.toggle("is-dirty", isDirty);
+    if (input) input.classList.toggle("invalid", Boolean(err));
+    if (foot) {
+      foot.innerHTML =
+        (err ? '<span class="err-text">' + esc(err) + '</span>' : '<span></span>') +
+        (isDirty ? '<button type="button" class="link-btn" data-reset="' + esc(key) + '">Reset</button>' : '');
     }
-    if (el.getAttribute && el.getAttribute("name") === "ploc") {
-      var prow = document.querySelector("[data-prov-endpoint-row]");
-      if (prow) prow.hidden = el.value !== "local";
-      return;
-    }
-    if (el.hasAttribute && el.hasAttribute("data-api-cap")) { setCap(el.getAttribute("data-api-cap"), el.value); return; }
-    var k = el.getAttribute("data-k"); if (!k) return;
-    setDraft(k, el.type === "checkbox" ? el.checked : el.value);
-    render();
-  });
-  document.getElementById("content").addEventListener("submit", function (e) {
-    var pform = e.target.closest ? e.target.closest("[data-prov-form]") : null;
-    if (pform) { e.preventDefault(); saveProvForm(pform); return; }
-    var f = e.target.closest ? e.target.closest("[data-api-form]") : null; if (!f) return;
-    e.preventDefault();
-    saveKey(f.getAttribute("data-api-form"), f.elements.apikey);
-  });
-  document.getElementById("content").addEventListener("click", function (e) {
-    var pvBtn = e.target.closest("[data-prov-act]");
-    if (pvBtn) { provAction(pvBtn.getAttribute("data-prov-act"), pvBtn.getAttribute("data-id")); return; }
-    var act = e.target.closest("[data-api-act]");
-    if (act) {
-      var id = act.getAttribute("data-id");
-      if (act.getAttribute("data-api-act") === "test") testApi(id);
-      else if (act.getAttribute("data-api-act") === "remove") removeKey(id);
-      return;
-    }
-    var b = e.target.closest("[data-reset]"); if (!b) return;
-    var k = b.getAttribute("data-reset"); draft[k] = JSON.parse(JSON.stringify(saved[k])); render();
-  });
-  document.getElementById("search").addEventListener("input", function (e) { query = e.target.value; render(); });
-  document.getElementById("discardBtn").addEventListener("click", function () {
-    draft = JSON.parse(JSON.stringify(saved)); render();
-  });
-  document.getElementById("saveBtn").addEventListener("click", function () {
+    refreshToolbar();
+    if (!document.getElementById("closeGuard").hidden) showCloseGuard(true);
+  }
+
+  function setDraftValue(key, raw) {
+    var it = ALL[key];
+    if (!it) return;
+    inlineFlash = { text: "", cls: "" };
+    if (it.type === "boolean") draft[key] = Boolean(raw);
+    else if (it.type === "number") draft[key] = raw === "" ? NaN : Number(raw);
+    else draft[key] = String(raw);
+  }
+
+  function commitSave() {
     var d = dirtyKeys();
-    if (!d.length || Object.keys(errorsNow()).length) return;
+    if (!d.length || Object.keys(errorsNow()).length) return false;
     d.forEach(function (k) { saved[k] = JSON.parse(JSON.stringify(draft[k])); });
     version += 1;
-    if (persist()) setStatus("Saved (v" + version + ")", "ok");
-    else setStatus("Save failed: browser storage is full or blocked", "err");
+    var ok = persistAll();
+    if (!ok) {
+      flashStatus("Could not write to browser storage", "err");
+      return false;
+    }
+
+    var payload = {
+      version: version,
+      targetSettings: {
+        companyName: saved["target.companyName"],
+        jobTitle: saved["target.jobTitle"],
+        location: saved["jobs.location"],
+        resumeStyle: saved["target.resumeStyle"],
+        tone: saved["target.tone"]
+      },
+      jobs: {
+        location: saved["jobs.location"],
+        remoteOnly: Boolean(saved["jobs.remoteOnly"]),
+        minPay: Number(saved["jobs.minPay"]) || 0,
+        defaultLane: saved["jobs.lanes"]
+      },
+      ai: {
+        defaultModel: saved["ai.model.default"],
+        geminiEnabled: Boolean(saved["ai.gemini.enabled"]),
+        openrouterEnabled: Boolean(saved["ai.openrouter.enabled"]),
+        ollamaBaseUrl: saved["ai.ollama.baseUrl"],
+        lmstudioBaseUrl: saved["ai.lmstudio.baseUrl"],
+        docProvider: saved["doc.provider"],
+        docModel: saved["doc.model"],
+        docBaseUrl: saved["doc.baseUrl"]
+      },
+      docExport: {
+        format: saved["doc.exportFormat"],
+        autoExportEnabled: Boolean(saved["doc.autoExport"]),
+        organizeByJobFolder: Boolean(saved["doc.organizeByJobFolder"])
+      },
+      ui: {
+        density: saved["ui.density"],
+        showExamples: Boolean(saved["ui.showExamples"])
+      }
+    };
+
+    postParent({ type: "ce:settings-applied", payload: payload });
+    document.getElementById("syncStamp").textContent = "Synced at " + fmtTime(new Date().toISOString()) + " · v" + version;
+    flashStatus("Saved and synced across workspace · v" + version, "ok");
+    showCloseGuard(false);
+    render();
+    return true;
+  }
+
+  // ---- Instant mutations ----
+  function toggleLane(laneId) {
+    var lanes = readLanes().map(function (l) {
+      return l.id === laneId ? Object.assign({}, l, { active: !l.active }) : l;
+    });
+    if (!lanes.some(function (l) { return l.active; })) {
+      flashStatus("Keep at least one search lane enabled", "dirty");
+      return;
+    }
+    try {
+      localStorage.setItem(LANES_KEY, JSON.stringify(lanes.filter(function (l) { return l.active; }).map(function (l) { return l.id; })));
+      var prof = safeJson(localStorage.getItem(PROFILE_KEY) || "null", null);
+      if (prof && typeof prof === "object") {
+        prof.searchLanes = lanes;
+        prof.updatedAt = new Date().toISOString();
+        localStorage.setItem(PROFILE_KEY, JSON.stringify(prof));
+      }
+    } catch (e) {}
+    postParent({ type: "ce:settings-profile-action", action: "toggle-lane", laneId: laneId, lanes: lanes });
+    flashStatus("Search lanes synced live", "ok");
+    render();
+  }
+
+  function toggleProfileFieldLock(field) {
+    if (field !== "headline" && field !== "bio" && field !== "location") return;
+    var prof = safeJson(localStorage.getItem(PROFILE_KEY) || "null", null);
+    var nextVal = true;
+    if (prof && typeof prof === "object") {
+      var curLocks = prof.fieldLocks || { headline: true, bio: true, location: false, roles: {} };
+      prof.fieldLocks = Object.assign({ headline: true, bio: true, location: false, roles: {} }, curLocks);
+      nextVal = !Boolean(prof.fieldLocks[field]);
+      prof.fieldLocks[field] = nextVal;
+      prof.updatedAt = new Date().toISOString();
+      try { localStorage.setItem(PROFILE_KEY, JSON.stringify(prof)); } catch (e) {}
+    }
+    postParent({ type: "ce:settings-profile-action", action: "toggle-lock", field: field, locked: nextVal });
+    flashStatus("Updated L1 " + field + " lock", "ok");
+    render();
+  }
+
+  function toggleProfileRoleLock(roleId) {
+    var prof = safeJson(localStorage.getItem(PROFILE_KEY) || "null", null);
+    var nextVal = true;
+    if (prof && typeof prof === "object") {
+      var curLocks = prof.fieldLocks || { headline: true, bio: true, location: false, roles: {} };
+      prof.fieldLocks = Object.assign({ headline: true, bio: true, location: false, roles: {} }, curLocks);
+      prof.fieldLocks.roles = Object.assign({}, prof.fieldLocks.roles || {});
+      nextVal = !Boolean(prof.fieldLocks.roles[roleId]);
+      prof.fieldLocks.roles[roleId] = nextVal;
+      prof.updatedAt = new Date().toISOString();
+      try { localStorage.setItem(PROFILE_KEY, JSON.stringify(prof)); } catch (e) {}
+    }
+    postParent({ type: "ce:settings-profile-action", action: "toggle-role-lock", roleId: roleId, locked: nextVal });
+    flashStatus("Updated role L1 lock", "ok");
+    render();
+  }
+
+  function setMainUiTheme(theme) {
+    if (theme !== "light" && theme !== "dark") return;
+    mainTheme = theme;
+    postParent({ type: "ce:settings-applied", payload: { mainTheme: theme } });
+    flashStatus("Main UI set to " + theme + " mode", "ok");
+    render();
+  }
+
+  function toggleProvider(id) {
+    if (provState.mode === "server") {
+      var found = null;
+      for (var i = 0; i < provState.providers.length; i++) {
+        if (provState.providers[i].id === id) { found = provState.providers[i]; break; }
+      }
+      if (!found) return;
+      apiFetch("/api/providers", "POST", {
+        id: found.id, name: found.name, type: found.type, enabled: !found.enabled,
+        endpoint: found.endpoint, dataLocation: found.dataLocation, capabilityIds: found.capabilityIds || []
+      }).then(function () { loadProviders(); }).catch(function (err) {
+        provState.notice = { text: err.message, bad: true };
+        render();
+      });
+      return;
+    }
+
+    if (id === "gemini") {
+      saved["ai.gemini.enabled"] = !saved["ai.gemini.enabled"];
+      draft["ai.gemini.enabled"] = saved["ai.gemini.enabled"];
+      persistAll();
+    } else if (id === "openrouter") {
+      saved["ai.openrouter.enabled"] = !saved["ai.openrouter.enabled"];
+      draft["ai.openrouter.enabled"] = saved["ai.openrouter.enabled"];
+      persistAll();
+    } else {
+      var current = activeProvidersList().filter(function (p) { return p.id === id; })[0];
+      providerOverrides[id] = current ? !current.enabled : true;
+      saveProviderOverrides();
+    }
+    postParent({ type: "ce:settings-applied", payload: { providerToggled: id } });
+    flashStatus("Updated provider state", "ok");
+    render();
+  }
+
+  function saveServerKey(id, input) {
+    var value = String(input.value || "").trim();
+    if (!value) { apiNote[id] = "Enter a key first."; render(); return; }
+    if (value.length > 600) { apiNote[id] = "Key exceeds maximum length."; render(); return; }
+    apiFetch("/api/settings/keys", "POST", { service: id, key: value }).then(function () {
+      input.value = "";
+      setMeta(id, { configured: true, status: "", lastTested: null, testing: false, source: "user" });
+      apiNote[id] = "Saved server-side. Run Test to verify.";
+      postParent({ type: "career-engine:settings-keys-updated", service: id });
+      render();
+    }).catch(function (err) {
+      apiNote[id] = err.message;
+      render();
+    });
+  }
+
+  function testServerKey(id) {
+    apiNote[id] = "";
+    setMeta(id, { testing: true });
+    render();
+    apiFetch("/api/settings/keys/test", "POST", { service: id }).then(function (data) {
+      setMeta(id, { testing: false, status: data.ok ? "ok" : "failed", lastTested: new Date().toISOString() });
+      apiNote[id] = data.note || (data.ok ? "Connection passed." : "Connection failed.");
+      render();
+    }).catch(function (err) {
+      setMeta(id, { testing: false, status: "failed", lastTested: new Date().toISOString() });
+      apiNote[id] = err.message;
+      render();
+    });
+  }
+
+  function removeServerKey(id) {
+    apiFetch("/api/settings/keys/" + encodeURIComponent(id), "DELETE").then(function () {
+      setMeta(id, { configured: false, status: "", lastTested: null, testing: false, source: "none" });
+      apiNote[id] = "Server key removed.";
+      postParent({ type: "career-engine:settings-keys-updated", service: id });
+      render();
+    }).catch(function (err) {
+      apiNote[id] = err.message;
+      render();
+    });
+  }
+
+  function requestClose() {
+    if (dirtyKeys().length > 0) {
+      showCloseGuard(true);
+      return;
+    }
+    postParent({ type: "career-engine:settings-close" });
+  }
+
+  // ---- Events ----
+  document.getElementById("nav").addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-sec]");
+    if (!btn) return;
+    setSection(btn.getAttribute("data-sec"), true);
+  });
+
+  document.getElementById("search").addEventListener("input", function (e) {
+    query = e.target.value;
+    if (query.trim()) checkStandaloneStatus();
     render();
   });
+
+  document.getElementById("searchClear").addEventListener("click", function () {
+    query = "";
+    var s = document.getElementById("search");
+    s.value = "";
+    s.focus();
+    render();
+  });
+
+  document.getElementById("saveBtn").addEventListener("click", commitSave);
+
+  document.getElementById("discardBtn").addEventListener("click", function () {
+    draft = JSON.parse(JSON.stringify(saved));
+    inlineFlash = { text: "Discarded unsaved edits", cls: "info" };
+    showCloseGuard(false);
+    render();
+  });
+
+  document.getElementById("guardKeepBtn").addEventListener("click", function () { showCloseGuard(false); });
+  document.getElementById("guardDiscardBtn").addEventListener("click", function () {
+    draft = JSON.parse(JSON.stringify(saved));
+    showCloseGuard(false);
+    postParent({ type: "career-engine:settings-close" });
+  });
+  document.getElementById("guardSaveBtn").addEventListener("click", function () {
+    if (commitSave()) postParent({ type: "career-engine:settings-close" });
+  });
+
   document.getElementById("exportBtn").addEventListener("click", function () {
-    // Export never includes keys. API entries carry only status, cap and last test time.
-    var out = { version: version, exportedAt: new Date().toISOString(), settings: {}, apis: {} };
+    var out = {
+      version: version,
+      exportedAt: new Date().toISOString(),
+      settings: {},
+      mainTheme: mainTheme,
+      activeLanes: readLanes().filter(function (l) { return l.active; }).map(function (l) { return l.id; }),
+      profileLocks: readProfileSnapshot().locks,
+      apis: {}
+    };
     Object.keys(ALL).forEach(function (k) { out.settings[k] = saved[k]; });
     APIS.forEach(function (a) {
       var m = metaFor(a.id);
-      out.apis[a.id] = { configured: m.configured, cap: m.cap, lastTested: m.lastTested };
+      out.apis[a.id] = { configured: Boolean(m.configured), cap: m.cap == null ? null : m.cap, lastTested: m.lastTested || null };
     });
     var blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = "settings-export.json"; a.click();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-  });
-  window.addEventListener("beforeunload", function (e) {
-    if (dirtyKeys().length) { e.preventDefault(); e.returnValue = ""; }
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = "career-engine-settings.json";
+    link.click();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    flashStatus("Exported settings snapshot (no secrets)", "ok");
   });
 
+  var content = document.getElementById("content");
+
+  content.addEventListener("input", function (e) {
+    var el = e.target;
+    var k = el.getAttribute && el.getAttribute("data-k");
+    if (!k) return;
+    setDraftValue(k, el.value);
+    updateRowInPlace(k);
+  });
+
+  content.addEventListener("change", function (e) {
+    var el = e.target;
+    if (!el || !el.getAttribute) return;
+
+    if (el.hasAttribute("data-api-cap")) {
+      var id = el.getAttribute("data-api-cap");
+      var raw = String(el.value || "").trim();
+      if (raw === "") {
+        setMeta(id, { cap: null });
+        apiNote[id] = "Monthly cap cleared.";
+      } else {
+        var n = Number(raw);
+        if (isNaN(n) || n < 0 || n > 500) {
+          apiNote[id] = "Cap must be between 0 and 500 USD.";
+        } else {
+          setMeta(id, { cap: n });
+          apiNote[id] = "Monthly cap saved ($" + n + ").";
+        }
+      }
+      render();
+      return;
+    }
+
+    if (el.hasAttribute("data-skills-role")) {
+      var roleId = el.value;
+      try { localStorage.setItem(SKILLS_ROLE_KEY, roleId); } catch (err) {}
+      postParent({ type: "ce:settings-skills-action", action: "set-role", roleId: roleId });
+      flashStatus("Updated active Skills target role", "ok");
+      return;
+    }
+
+    var k = el.getAttribute("data-k");
+    if (!k) return;
+    setDraftValue(k, el.value);
+    updateRowInPlace(k);
+  });
+
+  content.addEventListener("submit", function (e) {
+    var form = e.target.closest && e.target.closest("[data-api-form]");
+    if (!form) return;
+    e.preventDefault();
+    saveServerKey(form.getAttribute("data-api-form"), form.elements.apikey);
+  });
+
+  content.addEventListener("click", function (e) {
+    var t = e.target;
+
+    var boolBtn = t.closest("[data-bool-k]");
+    if (boolBtn) {
+      var bk = boolBtn.getAttribute("data-bool-k");
+      setDraftValue(bk, !draft[bk]);
+      render();
+      var ref = document.querySelector('[data-bool-k="' + CSS.escape(bk) + '"]');
+      if (ref) ref.focus();
+      return;
+    }
+
+    var segBtn = t.closest("[data-seg-k]");
+    if (segBtn) {
+      var sk = segBtn.getAttribute("data-seg-k");
+      setDraftValue(sk, segBtn.getAttribute("data-seg-v"));
+      render();
+      return;
+    }
+
+    var resetBtn = t.closest("[data-reset]");
+    if (resetBtn) {
+      var rk = resetBtn.getAttribute("data-reset");
+      draft[rk] = JSON.parse(JSON.stringify(saved[rk]));
+      render();
+      return;
+    }
+
+    var clearSearch = t.closest("[data-clear-search]");
+    if (clearSearch) {
+      query = "";
+      document.getElementById("search").value = "";
+      render();
+      return;
+    }
+
+    var jumpBtn = t.closest("[data-jump-sec]");
+    if (jumpBtn) {
+      setSection(jumpBtn.getAttribute("data-jump-sec"), true);
+      return;
+    }
+
+    var laneBtn = t.closest("[data-toggle-lane]");
+    if (laneBtn) {
+      toggleLane(laneBtn.getAttribute("data-toggle-lane"));
+      return;
+    }
+
+    var lockBtn = t.closest("[data-toggle-lock]");
+    if (lockBtn) {
+      toggleProfileFieldLock(lockBtn.getAttribute("data-toggle-lock"));
+      return;
+    }
+
+    var roleLockBtn = t.closest("[data-toggle-role-lock]");
+    if (roleLockBtn) {
+      toggleProfileRoleLock(roleLockBtn.getAttribute("data-toggle-role-lock"));
+      return;
+    }
+
+    var profAct = t.closest("[data-profile-act]");
+    if (profAct && profAct.getAttribute("data-profile-act") === "sync-all") {
+      postParent({ type: "ce:settings-profile-action", action: "sync-all" });
+      flashStatus("Triggered sync across all 6 profile pipelines", "ok");
+      return;
+    }
+
+    var profView = t.closest("[data-profile-view]");
+    if (profView) {
+      postParent({ type: "ce:settings-profile-action", action: "open-view", view: profView.getAttribute("data-profile-view") });
+      return;
+    }
+
+    var apiRef = t.closest("[data-api-refresh]");
+    if (apiRef) {
+      checkStandaloneStatus(true);
+      if (authToken) syncKeysFromServer();
+      render();
+      return;
+    }
+
+    var apiAct = t.closest("[data-api-act]");
+    if (apiAct) {
+      var aid = apiAct.getAttribute("data-id");
+      var kind = apiAct.getAttribute("data-api-act");
+      if (kind === "test") testServerKey(aid);
+      else if (kind === "remove") removeServerKey(aid);
+      return;
+    }
+
+    var provToggle = t.closest("[data-prov-toggle]");
+    if (provToggle) {
+      toggleProvider(provToggle.getAttribute("data-prov-toggle"));
+      return;
+    }
+
+    var provAct = t.closest("[data-prov-act]");
+    if (provAct) {
+      var pact = provAct.getAttribute("data-prov-act");
+      var pid = provAct.getAttribute("data-id");
+      if (pact === "reload") { loadProviders(); return; }
+      if (pact === "expand") { provState.expanded = provState.expanded === pid ? null : pid; render(); return; }
+      if (pact === "delete-arm") { confirmDeleteProvId = pid; render(); return; }
+      if (pact === "delete-cancel") { confirmDeleteProvId = null; render(); return; }
+      if (pact === "delete-confirm" && pid && authToken) {
+        confirmDeleteProvId = null;
+        apiFetch("/api/providers/" + encodeURIComponent(pid), "DELETE").then(function () {
+          provState.notice = { text: "Provider removed." };
+          loadProviders();
+        }).catch(function (err) {
+          provState.notice = { text: err.message, bad: true };
+          render();
+        });
+        return;
+      }
+      if (pact === "test" && pid && authToken) {
+        provState.testingId = pid;
+        provState.notice = null;
+        render();
+        apiFetch("/api/providers/" + encodeURIComponent(pid) + "/test", "POST").then(function (data) {
+          provState.testingId = null;
+          var tr = data.test || {};
+          provState.notice = { text: tr.reason || (tr.result === "pass" ? "Provider test passed." : "Provider test failed."), bad: tr.result !== "pass" };
+          loadProviders();
+        }).catch(function (err) {
+          provState.testingId = null;
+          provState.notice = { text: err.message, bad: true };
+          render();
+        });
+        return;
+      }
+      return;
+    }
+
+    var skAct = t.closest("[data-skills-act]");
+    if (skAct && skAct.getAttribute("data-skills-act") === "open-role-manager") {
+      postParent({ type: "ce:settings-skills-action", action: "open-role-manager" });
+      return;
+    }
+
+    var openTabBtn = t.closest("[data-open-tab]");
+    if (openTabBtn) {
+      postParent({ type: "ce:settings-workspace-action", action: "open-tab", tabId: openTabBtn.getAttribute("data-open-tab") });
+      return;
+    }
+
+    var themeBtn = t.closest("[data-main-theme]");
+    if (themeBtn) {
+      setMainUiTheme(themeBtn.getAttribute("data-main-theme"));
+      return;
+    }
+
+    var wsAct = t.closest("[data-ws-act]");
+    if (wsAct) {
+      var wkind = wsAct.getAttribute("data-ws-act");
+      if (wkind === "export-main-ui") {
+        postParent({ type: "ce:settings-workspace-action", action: "export-main-ui" });
+        flashStatus("Triggered workspace JSON export", "ok");
+      } else if (wkind === "reset-arm") {
+        confirmResetArmed = true;
+        render();
+      } else if (wkind === "reset-cancel") {
+        confirmResetArmed = false;
+        render();
+      } else if (wkind === "reset-confirm") {
+        confirmResetArmed = false;
+        postParent({ type: "ce:settings-workspace-action", action: "reset-main-ui" });
+        flashStatus("Requested Main UI sample workspace reset", "info");
+        render();
+      }
+      return;
+    }
+  });
+
+  // Strict same-origin parent message bridge
+  window.addEventListener("message", function (e) {
+    if (e.origin !== window.location.origin) return;
+    var data = e.data;
+    if (!data || typeof data !== "object" || data.senderId === SENDER_ID) return;
+
+    if (data.type === "career-engine:settings-auth" && typeof data.token === "string" && data.token) {
+      authToken = data.token;
+      syncKeysFromServer();
+      if (active === "providers") loadProviders();
+      return;
+    }
+    if (data.type === "ce:settings-init") {
+      hydrateFromStorage(data.snapshot || null);
+      if (typeof data.section === "string" && VALID_SECTIONS[data.section]) {
+        setSection(data.section, true);
+      } else {
+        setSection(readLastSection(), true);
+      }
+      return;
+    }
+    if (data.type === "ce:settings-navigate" && typeof data.section === "string" && VALID_SECTIONS[data.section]) {
+      if (data.snapshot) hydrateFromStorage(data.snapshot);
+      setSection(data.section, true);
+      return;
+    }
+    if (data.type === "ce:settings-request-close") {
+      requestClose();
+    }
+  });
+
+  window.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      requestClose();
+    }
+  });
+
+  // Live cross-tab browser storage synchronization
+  window.addEventListener("storage", function (e) {
+    if (!e.key) return;
+    if (
+      e.key === SETTINGS_KEY ||
+      e.key === AI_PROVIDER_KEY ||
+      e.key === DOC_EXPORT_KEY ||
+      e.key === PROFILE_KEY ||
+      e.key === LANES_KEY ||
+      e.key === SKILLS_DB_KEY ||
+      e.key === SKILLS_ROLE_KEY ||
+      e.key === STANDALONE_STORE_KEY ||
+      e.key === PROV_OVERRIDES_KEY ||
+      e.key === APIS_KEY
+    ) {
+      loadApis();
+      loadProviderOverrides();
+      hydrateFromStorage(null);
+      render();
+    }
+  });
+
+  // Support optional ?section=<id> query param for direct loads
+  function initialSectionFromUrl() {
+    try {
+      var sec = new URLSearchParams(window.location.search).get("section");
+      if (sec && VALID_SECTIONS[sec]) return sec;
+    } catch (e) {}
+    return readLastSection();
+  }
+
   loadApis();
-  load();
+  loadProviderOverrides();
+  hydrateFromStorage(null);
+  active = initialSectionFromUrl();
+  if (active === "apis" || active === "providers") {
+    checkStandaloneStatus();
+    if (active === "providers") loadProviders();
+  }
   render();
+  postParent({
+    type: "ce:settings-section-changed",
+    section: active,
+    title: VALID_SECTIONS[active].title
+  });
 })();
 </script>
 </body>

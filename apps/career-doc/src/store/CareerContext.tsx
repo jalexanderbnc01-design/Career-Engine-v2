@@ -748,6 +748,27 @@ export function CareerProvider({ children }: { children: React.ReactNode }) {
 
   // Firebase Auth listener
   useEffect(() => {
+    if (!auth) {
+      setUser(null);
+      setAuthLoading(false);
+      clearDriveAccessToken();
+      setPendingDriveExports([]);
+      setDriveError(null);
+      setSyncStatus('local');
+      setSyncError(null);
+      let guestActive = false;
+      try {
+        guestActive = sessionStorage.getItem(GUEST_MODE_SESSION_KEY) === 'true';
+      } catch {
+        guestActive = false;
+      }
+      setIsGuest(guestActive);
+      applyWorkspaceState(
+        guestActive ? loadLocalWorkspace(GUEST_WORKSPACE_STORAGE_KEY) : createInitialWorkspace()
+      );
+      return;
+    }
+
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser);
       setAuthLoading(false);
@@ -1218,7 +1239,7 @@ export function CareerProvider({ children }: { children: React.ReactNode }) {
       id: string,
       result: DriveUploadResult
     ) => {
-      const uid = auth.currentUser?.uid || user?.uid;
+      const uid = auth?.currentUser?.uid || user?.uid;
       if (kind === 'resume') {
         setResumes((prev) =>
           prev.map((r) => {
@@ -1293,7 +1314,7 @@ export function CareerProvider({ children }: { children: React.ReactNode }) {
       status: 'pending_auth' | 'error',
       errorMsg?: string
     ) => {
-      const uid = auth.currentUser?.uid || user?.uid;
+      const uid = auth?.currentUser?.uid || user?.uid;
       if (kind === 'resume') {
         setResumes((prev) =>
           prev.map((r) => {
@@ -1518,6 +1539,10 @@ export function CareerProvider({ children }: { children: React.ReactNode }) {
   const connectGoogleDrive = useCallback(async (): Promise<string | null> => {
     setSyncError(null);
     setDriveError(null);
+    if (!auth) {
+      setDriveError('Firebase authentication is not configured in this standalone environment.');
+      return null;
+    }
     const result = await signInWithPopup(auth, googleProvider);
     const credential = GoogleAuthProvider.credentialFromResult(result);
     const accessToken = credential?.accessToken || null;
@@ -1555,6 +1580,11 @@ export function CareerProvider({ children }: { children: React.ReactNode }) {
   const signInWithGoogle = useCallback(async () => {
     setSyncError(null);
     setDriveError(null);
+    if (!auth) {
+      throw new Error(
+        'Firebase authentication is not configured in this standalone environment. Use Continue as Guest to save locally in this browser.'
+      );
+    }
     const result = await signInWithPopup(auth, googleAuthProvider);
     const credential = GoogleAuthProvider.credentialFromResult(result);
     if (credential?.accessToken) {
@@ -1571,7 +1601,9 @@ export function CareerProvider({ children }: { children: React.ReactNode }) {
     clearDriveAccessToken();
     setPendingDriveExports([]);
     setDriveError(null);
-    await signOut(auth);
+    if (auth) {
+      await signOut(auth);
+    }
   }, []);
 
   const enterGuestMode = useCallback(() => {
@@ -1721,7 +1753,7 @@ export function CareerProvider({ children }: { children: React.ReactNode }) {
       overrideDoc?: ResumeDocument | CoverLetterDocument | CompanyResearch;
       overrideLinkedJob?: JobApplication;
     }) => {
-      if (!auth.currentUser || !stateRef.current.driveExportSettings.autoExportEnabled) return;
+      if (!auth?.currentUser || !stateRef.current.driveExportSettings.autoExportEnabled) return;
       const title = getDocTitleForQueue(params.kind, params.id, params.overrideDoc);
       const token = getDriveAccessToken();
       if (!token) {

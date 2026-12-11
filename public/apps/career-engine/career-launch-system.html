@@ -109,7 +109,7 @@
                     <!-- Populated dynamically -->
                 </select>
             </div>
-            <button onclick="openRoleManagerModal()" class="p-1.5 text-white/40 hover:text-white hover:bg-white/5 rounded-lg transition-all" title="Manage Roles">
+            <button onclick="openWorkspaceSkillsSettings()" class="p-1.5 text-white/40 hover:text-white hover:bg-white/5 rounded-lg transition-all" title="Skills & Workspace Settings">
                 <i class="ph ph-gear text-base"></i>
             </button>
         </div>
@@ -497,7 +497,27 @@
         let db = JSON.parse(localStorage.getItem(DB_KEY)) || defaultDb;
         function saveDb() {
             localStorage.setItem(DB_KEY, JSON.stringify(db));
+            if (window.parent && window.parent !== window) {
+                try {
+                    window.parent.postMessage({ type: 'ce:skills-updated', senderId: 'cls-skills-iframe', updatedAt: new Date().toISOString() }, window.location.origin);
+                } catch (_) {}
+            }
         }
+        function reloadDbFromCanonicalProfile() {
+            try {
+                const raw = localStorage.getItem(DB_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed && Array.isArray(parsed.skills)) {
+                    db = parsed;
+                    if (typeof initRoleSelector === 'function') initRoleSelector();
+                    if (typeof initGraph === 'function') initGraph();
+                }
+            } catch (_) {}
+        }
+        window.addEventListener('storage', (ev) => {
+            if (ev.key === DB_KEY) reloadDbFromCanonicalProfile();
+        });
 
         // ---- Workspace ↔ Notion bridge (cls: protocol) --------------------
         // The Slate Career Engine "Notion" tab asks this page for its current
@@ -552,8 +572,26 @@
         }
 
         window.addEventListener('message', (event) => {
+            if (event.origin !== window.location.origin) return;
             const data = event.data;
             if (!data || typeof data !== 'object') return;
+            if (data.type === 'ce:skills-updated' && data.senderId !== 'cls-skills-iframe') {
+                reloadDbFromCanonicalProfile();
+                return;
+            }
+            if (data.type === 'ce:skills-set-role' && typeof data.roleId === 'string') {
+                if (db && Array.isArray(db.roles) && db.roles.some(r => r.id === data.roleId)) {
+                    currentRoleId = data.roleId;
+                    try { localStorage.setItem('career_launch_system_active_role_v1', currentRoleId); } catch (_) {}
+                    if (typeof initRoleSelector === 'function') initRoleSelector();
+                    if (typeof initGraph === 'function') initGraph();
+                }
+                return;
+            }
+            if (data.type === 'ce:skills-open-role-manager') {
+                if (typeof openRoleManagerModal === 'function') openRoleManagerModal();
+                return;
+            }
             if (data.type === 'cls:get-page') {
                 const payload = buildWorkspacePagePayload();
                 if (event.source && typeof event.source.postMessage === 'function') {
@@ -605,6 +643,7 @@
                 return;
             }
 
+            try { const storedRole = localStorage.getItem('career_launch_system_active_role_v1'); if (storedRole && db.roles.some(r => r.id === storedRole) && !currentRoleId) currentRoleId = storedRole; } catch (_) {}
             db.roles.forEach(role => {
                 const opt = document.createElement('option');
                 opt.value = role.id;
@@ -1223,6 +1262,15 @@
         function openHubModalBox() { openModal('modal-hub'); }
         function closeHubModal() { closeModal('modal-hub'); }
 
+        function openWorkspaceSkillsSettings() {
+            try {
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage({ type: "ce:open-settings", section: "modules" }, window.location.origin);
+                    return;
+                }
+            } catch (_) {}
+            openRoleManagerModal();
+        }
         function openRoleManagerModal() {
             renderRolesList();
             openModal('modal-roles');

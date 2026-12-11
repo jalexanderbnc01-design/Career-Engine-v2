@@ -1,22 +1,39 @@
-import { initializeApp } from 'firebase/app';
-import { GoogleAuthProvider, getAuth } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import { initializeApp, type FirebaseApp } from 'firebase/app';
+import { GoogleAuthProvider, getAuth, type Auth } from 'firebase/auth';
+import { doc, getDocFromServer, getFirestore, type Firestore } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
-const app = initializeApp(firebaseConfig);
+const hasFirebaseConfig = Boolean(
+  firebaseConfig &&
+    typeof firebaseConfig === 'object' &&
+    'apiKey' in firebaseConfig &&
+    typeof (firebaseConfig as { apiKey?: unknown }).apiKey === 'string' &&
+    Boolean((firebaseConfig as { apiKey?: string }).apiKey?.trim())
+);
+
+export const isFirebaseConfigured = hasFirebaseConfig;
+
+let app: FirebaseApp | null = null;
+let dbInstance: Firestore | null = null;
+let authInstance: Auth | null = null;
+
+if (hasFirebaseConfig) {
+  app = initializeApp(firebaseConfig);
+  const firestoreDatabaseId = (
+    firebaseConfig as { firestoreDatabaseId?: string }
+  ).firestoreDatabaseId;
+  dbInstance = firestoreDatabaseId
+    ? getFirestore(app, firestoreDatabaseId)
+    : getFirestore(app);
+  authInstance = getAuth(app);
+}
 
 export const GOOGLE_WORKSPACE_SCOPES = [
   'https://www.googleapis.com/auth/drive.file',
 ] as const;
 
-const firestoreDatabaseId = (
-  firebaseConfig as { firestoreDatabaseId?: string }
-).firestoreDatabaseId;
-
-export const db = firestoreDatabaseId
-  ? getFirestore(app, firestoreDatabaseId)
-  : getFirestore(app);
-export const auth = getAuth(app);
+export const db = dbInstance as Firestore;
+export const auth = authInstance as Auth;
 export const googleAuthProvider = new GoogleAuthProvider();
 googleAuthProvider.setCustomParameters({ prompt: 'select_account' });
 
@@ -46,6 +63,9 @@ export function formatFirebaseAuthError(err: unknown): string | null {
   }
   if (code) {
     return `Sign-in failed (${code}). Check Firebase Authorized Domains and Google Cloud OAuth Consent Screen settings.`;
+  }
+  if (!isFirebaseConfigured && err instanceof Error && err.message) {
+    return err.message;
   }
   return 'Sign-in failed. Please try again.';
 }
@@ -126,13 +146,13 @@ export function handleFirestoreError(
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
-      emailVerified: auth.currentUser?.emailVerified,
-      isAnonymous: auth.currentUser?.isAnonymous,
-      tenantId: auth.currentUser?.tenantId,
+      userId: auth?.currentUser?.uid,
+      email: auth?.currentUser?.email,
+      emailVerified: auth?.currentUser?.emailVerified,
+      isAnonymous: auth?.currentUser?.isAnonymous,
+      tenantId: auth?.currentUser?.tenantId,
       providerInfo:
-        auth.currentUser?.providerData?.map((provider) => ({
+        auth?.currentUser?.providerData?.map((provider) => ({
           providerId: provider.providerId,
           email: provider.email,
         })) || [],

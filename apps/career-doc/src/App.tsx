@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import { CareerProvider, useCareer } from './store/CareerContext';
 import { TopNav } from './components/TopNav';
@@ -13,6 +13,7 @@ import { AiProviderModal } from './components/AiProviderModal';
 import { SignInGate } from './components/SignInGate';
 import { WelcomeModal } from './components/WelcomeModal';
 import { WelcomeBanner } from './components/WelcomeBanner';
+import { ProfileModule } from './components/ProfileModule';
 import { CareerProfileModule } from './modules/CareerProfileModule';
 import { JobTrackerModule } from './modules/JobTrackerModule';
 import { ResumeBuilderModule } from './modules/ResumeBuilderModule';
@@ -25,9 +26,12 @@ import {
   clearAiErrorBanner,
   getAiErrorBanner,
   getAiLiveStream,
+  reloadAiProviderConfigFromStorage,
   subscribeAiErrorBanner,
   subscribeAiLiveStream,
 } from './services/aiProviderConfig';
+
+const DOC_EXPORT_PREFS_KEY = 'career_engine_doc_export_v1';
 
 const WELCOME_SEEN_KEY = 'career_engine_welcome_seen';
 const WELCOME_BANNER_DISMISSED_KEY = 'career_engine_welcome_banner_dismissed';
@@ -47,9 +51,12 @@ function CareerEngineShell() {
     authLoading,
     activeModule,
     setActiveModule,
+    enterGuestMode,
     openStickyNotes,
     syncError,
     driveConnected,
+    driveExportSettings,
+    updateDriveExportSettings,
     pendingDriveExports,
     driveError,
     clearDriveError,
@@ -59,6 +66,13 @@ function CareerEngineShell() {
     resetWorkspaceData,
     signInWithGoogle,
   } = useCareer();
+  const isEmbeddedProfile = useMemo(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('embed') === 'profile';
+    } catch {
+      return false;
+    }
+  }, []);
   const [dismissedError, setDismissedError] = useState<string | null>(null);
   const [aiSettingsOpen, setAiSettingsOpen] = useState(false);
   const [welcomeModalOpen, setWelcomeModalOpen] = useState(false);
@@ -72,6 +86,18 @@ function CareerEngineShell() {
     getAiErrorBanner()
   );
   const [aiLiveStream, setAiLiveStream] = useState<AiLiveStreamState>(() => getAiLiveStream());
+
+  useEffect(() => {
+    if (isEmbeddedProfile && !authLoading && !user && !isGuest) {
+      enterGuestMode();
+    }
+  }, [isEmbeddedProfile, authLoading, user, isGuest, enterGuestMode]);
+
+  useEffect(() => {
+    const useDarkCanvas = isEmbeddedProfile || activeModule === 'profile';
+    document.documentElement.style.backgroundColor = useDarkCanvas ? '#111215' : '';
+    document.body.style.backgroundColor = useDarkCanvas ? '#111215' : '';
+  }, [isEmbeddedProfile, activeModule]);
 
   useEffect(() => {
     setWelcomeBannerDismissed(loadBannerDismissed(scopeId));
@@ -92,8 +118,108 @@ function CareerEngineShell() {
     };
   }, []);
 
+  // Mirror export preferences so the central Career Engine Settings hub stays up to date
+  useEffect(() => {
+    try {
+      const payload = {
+        format: driveExportSettings.format,
+        autoExportEnabled: Boolean(driveExportSettings.autoExportEnabled),
+        organizeByJobFolder: Boolean(driveExportSettings.organizeByJobFolder),
+      };
+      const prevRaw = localStorage.getItem(DOC_EXPORT_PREFS_KEY);
+      const prev = prevRaw ? JSON.parse(prevRaw) : null;
+      if (
+        !prev ||
+        prev.format !== payload.format ||
+        Boolean(prev.autoExportEnabled) !== payload.autoExportEnabled ||
+        Boolean(prev.organizeByJobFolder) !== payload.organizeByJobFolder
+      ) {
+        localStorage.setItem(DOC_EXPORT_PREFS_KEY, JSON.stringify(payload));
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [
+    driveExportSettings.format,
+    driveExportSettings.autoExportEnabled,
+    driveExportSettings.organizeByJobFolder,
+  ]);
+
+  // Listen for live updates pushed from the central Settings hub
+  useEffect(() => {
+    const applyExportPatch = (raw: unknown) => {
+      if (!raw || typeof raw !== 'object') return;
+      const p = raw as Record<string, unknown>;
+      const fmt =
+        p.format === 'docx' || p.format === 'google_doc' || p.format === 'pdf' ? p.format : null;
+      const hasAuto = typeof p.autoExportEnabled === 'boolean';
+      const hasOrg = typeof p.organizeByJobFolder === 'boolean';
+      if (!fmt && !hasAuto && !hasOrg) return;
+      updateDriveExportSettings((prev) => {
+        const nextFormat = fmt ?? prev.format;
+        const nextAuto = hasAuto ? (p.autoExportEnabled as boolean) : prev.autoExportEnabled;
+        const nextOrg = hasOrg ? (p.organizeByJobFolder as boolean) : prev.organizeByJobFolder;
+        if (
+          nextFormat === prev.format &&
+          nextAuto === prev.autoExportEnabled &&
+          nextOrg === prev.organizeByJobFolder
+        ) {
+          return prev;
+        }
+        return {
+          ...prev,
+          format: nextFormat,
+          autoExportEnabled: nextAuto,
+          organizeByJobFolder: nextOrg,
+        };
+      });
+    };
+
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      const data = event.data;
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'ce:settings-synced') {
+        reloadAiProviderConfigFromStorage();
+        if (data.payload && typeof data.payload === 'object') {
+          applyExportPatch((data.payload as Record<string, unknown>).docExport);
+        }
+      }
+    };
+
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === DOC_EXPORT_PREFS_KEY && event.newValue) {
+        try {
+          applyExportPatch(JSON.parse(event.newValue));
+        } catch {
+          // Ignore malformed storage payload
+        }
+      }
+    };
+
+    window.addEventListener('message', onMessage);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener('message', onMessage);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [updateDriveExportSettings]);
+
+  const handleOpenAiSettings = useCallback(() => {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'ce:open-settings', section: 'ai' }, window.location.origin);
+        return;
+      }
+    } catch {
+      // Fall back to local dialog if parent messaging is unavailable
+    }
+    setAiSettingsOpen(true);
+  }, []);
+
   // Open Welcome Modal automatically on first visit per authenticated account or guest session
   useEffect(() => {
+    if (isEmbeddedProfile) return;
     if (authLoading) return;
     if (!user && !isGuest) {
       setWelcomeModalOpen(false);
@@ -107,7 +233,7 @@ function CareerEngineShell() {
     } catch {
       setWelcomeModalOpen(true);
     }
-  }, [authLoading, user, isGuest, scopeId]);
+  }, [isEmbeddedProfile, authLoading, user, isGuest, scopeId]);
 
   const handleCloseWelcomeModal = useCallback(() => {
     try {
@@ -139,6 +265,18 @@ function CareerEngineShell() {
     }
   }, [resetWorkspaceData]);
 
+  // Chromeless top-level Profile embed inside Career Engine workspace
+  if (isEmbeddedProfile) {
+    if (authLoading) {
+      return (
+        <div className="min-h-screen bg-[#111215] text-[#949ba6] flex items-center justify-center text-xs font-mono-tabular">
+          Loading Canonical Master Profile...
+        </div>
+      );
+    }
+    return <ProfileModule embedded />;
+  }
+
   // Gate workspace before rendering until Firebase auth resolves and user is either signed in or in Guest mode
   if (authLoading || (!user && !isGuest)) {
     return <SignInGate />;
@@ -153,10 +291,12 @@ function CareerEngineShell() {
     <div
       className={`${
         isFixedViewportModule ? 'h-screen overflow-hidden' : 'min-h-screen'
-      } flex flex-col bg-slate-50 text-slate-900`}
+      } flex flex-col ${
+        activeModule === 'profile' ? 'bg-[#111215] text-[#f1f3f5]' : 'bg-slate-50 text-slate-900'
+      }`}
     >
       <TopNav
-        onOpenAiSettings={() => setAiSettingsOpen(true)}
+        onOpenAiSettings={handleOpenAiSettings}
         onOpenWelcomeModal={() => setWelcomeModalOpen(true)}
         onOpenResetModal={() => setResetModalOpen(true)}
       />
@@ -263,7 +403,7 @@ function CareerEngineShell() {
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => setAiSettingsOpen(true)}
+              onClick={handleOpenAiSettings}
               className="px-3 py-1.5 rounded-md bg-rose-900 text-white font-semibold hover:bg-rose-800 transition-colors cursor-pointer"
             >
               Connection Settings

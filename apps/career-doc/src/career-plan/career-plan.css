@@ -1,0 +1,179 @@
+@import "tailwindcss";
+
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+  color-scheme: dark;
+  --cp-bg: #141619;
+  --cp-board: #121417;
+  --cp-surface: #1b1e23;
+  --cp-elevated: #22262c;
+  --cp-border: #2b3038;
+  --cp-border-strong: #3a414d;
+  --cp-ink: #eceff4;
+  --cp-ink-muted: #a6afbc;
+  --cp-ink-dim: #7c8696;
+  --cp-accent: #10b981;
+  --cp-accent-soft: #34d399;
+  --cp-primary: #2563eb;
+  font-family: "DM Sans", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: 0.005em;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+.cp-root {
+  font-family: "DM Sans", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  background-color: var(--cp-bg);
+  color: var(--cp-ink);
+}
+
+.cp-display {
+  font-family: "Plus Jakarta Sans", "DM Sans", system-ui, -apple-system, sans-serif;
+  text-wrap: balance;
+}
+
+.cp-mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-board-dots {
+  background-color: #121417;
+  background-image: radial-gradient(circle, #242932 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Node visual hierarchy on the dark Graphite technical sheet */
+.cp-node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: left;
+  padding: 3px 7px;
+  border-radius: 3px;
+  border: 1px solid #353c47;
+  background: #20242b;
+  color: #e6ebf2;
+  transition: border-color 120ms ease, background-color 120ms ease, opacity 140ms ease;
+  overflow: hidden;
+  user-select: none;
+}
+
+.cp-node:hover {
+  border-color: #5a6577;
+  background: #262b34;
+}
+
+.cp-node.cp-status-done {
+  background: #182521;
+  border-color: #2c5b4a;
+  color: #dcfce7;
+}
+
+.cp-node.cp-status-done:hover {
+  background: #1d2e28;
+  border-color: #3a7a63;
+}
+
+.cp-node.cp-status-current {
+  background: #152b24;
+  border-color: #10b981;
+  border-width: 1.5px;
+  color: #ecfdf5;
+}
+
+.cp-node.cp-status-current:hover {
+  background: #19342b;
+}
+
+.cp-node.cp-status-foundation {
+  background: #192231;
+  border-color: #36507a;
+  color: #dbeafe;
+}
+
+.cp-node.cp-status-foundation:hover {
+  background: #1e2a3d;
+  border-color: #496ca4;
+}
+
+.cp-node.cp-status-blocked {
+  background: #2c1a1c;
+  border-color: #8f3c42;
+  color: #fee2e2;
+}
+
+.cp-node.cp-status-blocked:hover {
+  background: #352022;
+  border-color: #b44b52;
+}
+
+.cp-node.cp-kind-assessment {
+  padding: 2px 6px;
+}
+
+.cp-node.cp-chosen {
+  outline: 2px solid #eceff4;
+  outline-offset: 1px;
+  z-index: 6;
+}
+
+.cp-node.cp-source {
+  outline: 2px dashed #34d399;
+  outline-offset: 2px;
+  z-index: 7;
+}
+
+.cp-node.cp-dim {
+  opacity: 0.28;
+}
+
+.cp-node.cp-route-dim {
+  opacity: 0.26;
+}
+
+.cp-node.cp-route-highlight {
+  opacity: 1;
+}
+
+/* Flat dark Graphite scrollbars scoped inside Shadow DOM */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #141619;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2e343e;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #414a58;
+}
+
+/* Hide thin scrollbar on single-line tab rail while preserving wheel/touch scroll */
+.cp-no-scrollbar::-webkit-scrollbar {
+  height: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Slate Home — Apple Glass Prototype</title>
+<title>Slate Home — Apple Glass Prototype</title><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"/>
 
 <script type="importmap">
 {
@@ -2855,6 +2855,496 @@ body:after {
 .day-chart div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 3px; min-width: 0; }
 .day-chart i { display: block; width: 100%; border-radius: 2px 2px 0 0; background: #57c7f4; min-height: 3px; }
 .day-chart span { font-size: 9px; color: #c8ccd3; line-height: 1; }
+
+/* === Career Engine Graphite Professional Edition Override === */
+:root {
+  --bg: #111215;
+  --bg2: #18191e;
+  --glass: #18191e;
+  --glass-strong: #18191e;
+  --surface-1: #18191e;
+  --surface-2: #202228;
+  --surface-3: #272a32;
+  --stroke: #3d4251;
+  --stroke-soft: #282b34;
+  --text: #e8ecf2;
+  --muted: #8c93a4;
+  --faint: #676f82;
+  --cyan: #2e6ff2;
+  --cyan2: #60a5fa;
+  --green: #10b981;
+  --amber: #f59e0b;
+  --red: #f43f5e;
+  --accent-soft: rgba(46, 111, 242, 0.14);
+  --shadow: none;
+  --radius: 8px;
+}
+
+html, body {
+  background: #111215 !important;
+  background-image: none !important;
+  color: #e8ecf2 !important;
+  font-family: "Plus Jakarta Sans", "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden !important;
+}
+
+body::before,
+body::after {
+  display: none !important;
+  content: none !important;
+}
+
+/* Custom flat Graphite scrollbars */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #2d313c; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #3d4251; }
+
+/* Keep sidebar nodes in DOM for script safety, hide visually */
+.sidebar,
+.sidebar.open,
+aside.sidebar,
+#panelToggle,
+.panel-toggle {
+  display: none !important;
+  visibility: hidden !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Full-width single-column Graphite workspace shell */
+.app {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  width: 100% !important;
+  min-height: 100vh !important;
+  height: auto !important;
+  background: #111215 !important;
+  overflow: visible !important;
+}
+
+.shell {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 16px 20px 22px !important;
+  min-height: 100vh !important;
+  height: auto !important;
+  background: #111215 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+  overflow: visible !important;
+}
+
+/* Preserve inner topline and search with flat Graphite styling */
+.topline {
+  background: transparent !important;
+  border-bottom: 1px solid #282b34 !important;
+  padding: 0 0 10px 0 !important;
+  margin: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+}
+
+.topline .brand strong {
+  color: #e8ecf2 !important;
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+}
+
+.topline .brand small {
+  color: #8c93a4 !important;
+  font-family: "JetBrains Mono", monospace !important;
+  font-size: 10px !important;
+  letter-spacing: 0.06em !important;
+}
+
+.search input {
+  background: #18191e !important;
+  border: 1px solid #282b34 !important;
+  border-radius: 6px !important;
+  color: #e8ecf2 !important;
+  font-family: "DM Sans", sans-serif !important;
+  font-size: 12px !important;
+  padding: 6px 11px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease !important;
+}
+
+.search input::placeholder {
+  color: #676f82 !important;
+}
+
+.search input:focus,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+button:focus-visible {
+  outline: none !important;
+  border-color: #2e6ff2 !important;
+  box-shadow: 0 0 0 2px rgba(46, 111, 242, 0.28) !important;
+}
+
+/* Flatten glassmorphism into single-elevation Graphite cards */
+.glass,
+.card,
+.hero,
+.stat-card,
+.detail-panel,
+.xelime-view,
+.attention-list,
+.recent-list,
+.check-log,
+.stale-list,
+.flow-strip,
+.registry-table,
+.manual-form {
+  background: #18191e !important;
+  background-image: none !important;
+  border: 1px solid #282b34 !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.hero {
+  background: linear-gradient(135deg, #18191e, #202228) !important;
+  padding: 16px 20px !important;
+}
+
+.hero .hello {
+  color: #ffffff !important;
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+}
+
+.hero .sub {
+  color: #8c93a4 !important;
+  font-size: 12px !important;
+  margin-top: 2px !important;
+}
+
+/* Inline XELIME <-> Home view switch buttons */
+#xelimeToggle {
+  margin-top: 10px !important;
+  padding: 6px 12px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+  border-radius: 5px !important;
+  background: #2e6ff2 !important;
+  border: 1px solid #2e6ff2 !important;
+  color: #ffffff !important;
+  transition: opacity 0.14s ease, background-color 0.14s ease !important;
+}
+#xelimeToggle:hover {
+  opacity: 0.92 !important;
+}
+
+#homeToggle {
+  padding: 5px 10px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+  border-radius: 5px !important;
+  background: #202228 !important;
+  border: 1px solid #282b34 !important;
+  color: #e8ecf2 !important;
+  transition: background-color 0.14s ease, border-color 0.14s ease !important;
+}
+#homeToggle:hover {
+  background: #272a32 !important;
+  border-color: #3d4251 !important;
+}
+
+/* Secondary nested rows inside cards */
+.dashboard {
+  gap: 12px !important;
+}
+
+.dashboard .card {
+  padding: 14px !important;
+  border-left: 1px solid #282b34 !important;
+}
+
+.dashboard .title h3 {
+  color: #e8ecf2 !important;
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em !important;
+}
+
+.dashboard .title .icon {
+  color: #60a5fa !important;
+}
+
+.dashboard .kicker {
+  color: #8c93a4 !important;
+  font-family: "JetBrains Mono", monospace !important;
+  font-size: 9px !important;
+  letter-spacing: 0.06em !important;
+}
+
+.row,
+.tl-row,
+.alert-row,
+.market-row,
+.detail-stat,
+.cap-stat,
+.risk-tile,
+.risk-banner,
+.action,
+.shortcut,
+.task-item,
+.up-row,
+.attention-item,
+.recent-item,
+.check-row {
+  background: #202228 !important;
+  border-color: #282b34 !important;
+  border-radius: 6px !important;
+}
+
+.row:hover,
+.tl-row:hover,
+.alert-row:hover,
+.market-row:hover,
+.action:hover,
+.shortcut:hover,
+.reg-row:hover {
+  background: #272a32 !important;
+  border-color: #3d4251 !important;
+}
+
+.dashboard .row .main,
+.dashboard .alert-row b,
+.dashboard .market-row b,
+.dashboard .detail-stat b,
+.dashboard .cap-stat b,
+.big-stat,
+.stat-card .value,
+.xelime-title {
+  color: #e8ecf2 !important;
+}
+
+.dashboard .stat-sub,
+.dashboard .tl-row,
+.dashboard .alert-row,
+.dashboard .market-row,
+.dashboard .file-meta span,
+.dashboard .detail-stat span,
+.dashboard .cap-stat span,
+.dashboard .widget-footer,
+.dashboard .widget-footer span,
+.dashboard .action,
+.dashboard .ask,
+.subrow,
+.reason,
+.purpose,
+.context-line {
+  color: #c4cbd8 !important;
+}
+
+.dashboard .widget-footer .stamp,
+.tl-when,
+.last-verified,
+.micro-label,
+.section-label,
+.flow-strip {
+  color: #8c93a4 !important;
+  font-family: "JetBrains Mono", monospace !important;
+}
+
+/* Tabular numerals on metrics, counters, timestamps, charts */
+.big-stat,
+.stat-card,
+.cap-stat b,
+.detail-stat b,
+.market-value,
+.market-delta,
+.tl-when,
+.stamp,
+.last-verified,
+.dependents,
+.day-chart span,
+.time,
+.clock,
+.hero-number {
+  font-family: "JetBrains Mono", ui-monospace, monospace !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+.dashboard .big-stat,
+.risk-tile .big-stat {
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  color: #ffffff !important;
+}
+
+/* Interactive controls, filter tabs, and buttons */
+.widget-menu,
+.reset-btn,
+.back-link,
+.continue-btn,
+.attention-item button,
+.recent-item button,
+.pill,
+.sub-pill,
+.tab {
+  background: #202228 !important;
+  border: 1px solid #282b34 !important;
+  border-radius: 5px !important;
+  color: #8c93a4 !important;
+  box-shadow: none !important;
+  transition: color 0.14s ease, background-color 0.14s ease, border-color 0.14s ease !important;
+}
+
+.widget-menu:hover,
+.reset-btn:hover,
+.back-link:hover,
+.continue-btn:hover,
+.attention-item button:hover,
+.recent-item button:hover,
+.pill:hover,
+.sub-pill:hover,
+.tab:hover {
+  background: #272a32 !important;
+  border-color: #3d4251 !important;
+  color: #e8ecf2 !important;
+}
+
+.pill.active,
+.sub-pill.active,
+.tab.active {
+  background: rgba(46, 111, 242, 0.14) !important;
+  border-color: #2e6ff2 !important;
+  color: #60a5fa !important;
+  font-weight: 600 !important;
+}
+
+.primary-btn {
+  background: #2e6ff2 !important;
+  background-image: none !important;
+  border: 1px solid #2e6ff2 !important;
+  border-radius: 5px !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+.primary-btn:hover {
+  background: #3b7bff !important;
+}
+
+/* Replace cyan chart & progress highlights with Graphite blue */
+.day-chart i,
+.mini-bars i,
+.mini-chart .fill,
+.sys-track > i,
+.sys-track > span,
+.progress > i,
+.progress > span,
+.tl-mark.blue {
+  background: #2e6ff2 !important;
+  background-image: none !important;
+}
+
+.tl-mark.green,
+.check-row.pass,
+.state-chip.verified,
+.up {
+  color: #10b981 !important;
+}
+
+.tl-mark.orange,
+.state-chip.proposed,
+.warn {
+  color: #f59e0b !important;
+}
+
+.tl-mark.pink,
+.check-row.fail,
+.state-chip.degraded,
+.down {
+  color: #f43f5e !important;
+}
+
+/* Remove decorative cyan glow dots / animations */
+.ai-pulse,
+.status-dot,
+.dot {
+  animation: none !important;
+  box-shadow: none !important;
+}
+
+/* XELIME sub-view padding & controls */
+.xelime-view {
+  padding: 16px 18px !important;
+  background: #18191e !important;
+}
+
+.registry-controls input,
+.registry-controls select,
+.manual-form input,
+.manual-form textarea,
+.manual-form select {
+  background: #111215 !important;
+  border: 1px solid #282b34 !important;
+  border-radius: 5px !important;
+  color: #e8ecf2 !important;
+}
+
+.reg-header {
+  background: #111215 !important;
+  border-bottom: 1px solid #282b34 !important;
+  color: #8c93a4 !important;
+  font-family: "JetBrains Mono", monospace !important;
+}
+
+.reg-row {
+  border-bottom: 1px solid #282b34 !important;
+}
+
+.toast {
+  background: #202228 !important;
+  border: 1px solid #3d4251 !important;
+  color: #e8ecf2 !important;
+  border-radius: 6px !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+}
+
+@media (max-width: 900px) {
+  .dashboard {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .dashboard {
+    grid-template-columns: 1fr !important;
+  }
+  .shell {
+    padding: 12px !important;
+  }
+}
+/* === End Graphite Override === */
 </style>
 </head>
 <body>
@@ -2874,14 +3364,14 @@ body:after {
       <button><span class="ico">S</span><span class="label">Shopify</span></button>
       <button data-view="xelime"><span class="ico">⬡</span><span class="label">XELIME</span></button>
       <button><span class="ico">▶</span><span class="label">Media</span></button>
-      <button><span class="ico">⚙</span><span class="label">Settings</span></button>
+      <button type="button" id="xelimeSidebarSettingsBtn" onclick="openXelimeCentralSettings()"><span class="ico">⚙</span><span class="label">Settings</span></button>
     </nav>
   </aside>
 
   <main class="shell">
     <div class="topline">
       <div class="brand"><strong>SLATE HOME</strong><small>WORKSPACE / STATUS</small></div>
-      <div class="search"><input placeholder="Search apps, files, notes..."/></div>
+      <div style="display:flex;align-items:center;gap:8px;"><div class="search"><input placeholder="Search apps, files, notes..."/></div><button type="button" id="xelimeTopSettingsBtn" onclick="openXelimeCentralSettings()" aria-label="Workspace settings" title="Open Settings" style="height:34px;padding:0 11px;border-radius:6px;border:1px solid #282b34;background:#18191e;color:#d6dae3;font-size:12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;">⚙ Settings</button></div>
     </div>
 
     <section class="hero glass">
@@ -3743,6 +4233,8 @@ document.addEventListener('click', (e) => {
     renderXelime();
   }
 });
+
+window.openXelimeCentralSettings = function () { try { if (window.parent && window.parent !== window) { window.parent.postMessage({ type: "ce:open-settings", section: "modules" }, window.location.origin); } } catch (_) {} };
 </script>
 
 </body>

@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+  color-scheme: dark;
+  --ds-bg: #141619;
+  --ds-surface: #1b1e23;
+  --ds-elevated: #22262c;
+  --ds-border: #2b3038;
+  --ds-border-strong: #3a414d;
+  --ds-ink: #eceff4;
+  --ds-ink-secondary: #a6afbc;
+  --ds-ink-muted: #7c8696;
+  --ds-primary: #2563eb;
+  --ds-primary-hover: #1d4ed8;
+  --ds-accent: #10b981;
+  --ds-warning: #d97706;
+  --ds-danger: #dc2626;
+  font-family: "DM Sans", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+.ds-root {
+  background-color: var(--ds-bg);
+  color: var(--ds-ink);
+  font-family: "DM Sans", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.ds-display {
+  font-family: "Plus Jakarta Sans", "DM Sans", system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+.ds-mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.ds-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ds-scroll::-webkit-scrollbar-thumb {
+  background: #2f3540;
+  border-radius: 3px;
+}
+
+.ds-scroll::-webkit-scrollbar-thumb:hover {
+  background: #434b5a;
+}

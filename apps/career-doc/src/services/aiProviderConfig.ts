@@ -143,6 +143,23 @@ export function saveAiProviderConfig(next: Partial<AiProviderConfig>): AiProvide
   return currentConfig;
 }
 
+export function reloadAiProviderConfigFromStorage(): AiProviderConfig {
+  const next = loadAiProviderConfig();
+  if (JSON.stringify(next) !== JSON.stringify(currentConfig)) {
+    currentConfig = next;
+    configListeners.forEach((fn) => fn(currentConfig));
+  }
+  return currentConfig;
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === AI_PROVIDER_STORAGE_KEY) {
+      reloadAiProviderConfigFromStorage();
+    }
+  });
+}
+
 export function subscribeAiProviderConfig(listener: (cfg: AiProviderConfig) => void): () => void {
   configListeners.add(listener);
   return () => {
