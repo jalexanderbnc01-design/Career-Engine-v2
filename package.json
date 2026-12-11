@@ -6,7 +6,7 @@
   "workspaces": ["apps/career-doc"],
   "scripts": {
     "dev": "node server.mjs",
-    "build": "node scripts/build-standalone.mjs && npm run build --workspace=react-example",
+    "build": "npm run build --workspace=react-example && node scripts/build-standalone.mjs",
     "start": "node server.mjs",
     "lint": "npm run lint --workspace=react-example",
     "check:dependencies": "node scripts/check-dependencies.mjs",

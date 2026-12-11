@@ -4,7 +4,8 @@ import path from 'path';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react({ jsxRuntime: 'automatic' }), tailwindcss()],
+  mode: 'production',
   define: {
     'process.env.NODE_ENV': JSON.stringify('production'),
   },
@@ -12,6 +13,9 @@ export default defineConfig({
     alias: {
       '@': path.resolve(__dirname, '.'),
     },
+  },
+  esbuild: {
+    jsx: 'automatic',
   },
   build: {
     outDir: path.resolve(__dirname, '../../dist/apps/career-engine/data-steward'),

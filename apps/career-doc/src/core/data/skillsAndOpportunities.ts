@@ -190,9 +190,17 @@ export const opportunitiesRepository = {
     fragmentedKeyCount: number;
     byKeyCounts: Record<string, number>;
     jobRouteLinkCount: number;
+    duplicateClusters: Array<{
+      dedupeKey: string;
+      title: string;
+      company: string;
+      occurrences: number;
+      sourceKeys: string[];
+    }>;
   } {
     const byKeyCounts: Record<string, number> = {};
     const merged = new Map<string, NormalizedOpportunityRecord>();
+    const occurrenceCount = new Map<string, number>();
     let totalRawEntries = 0;
 
     if (typeof window !== 'undefined') {
@@ -203,9 +211,19 @@ export const opportunitiesRepository = {
         totalRawEntries += rows.length;
         for (const row of rows) {
           const dedupeKey = buildJobDedupeKey(row);
+          occurrenceCount.set(dedupeKey, (occurrenceCount.get(dedupeKey) || 0) + 1);
+          const description =
+            asString(row.description) ||
+            asString(row.summary) ||
+            asString(row.jobPosting) ||
+            asString(row.posting) ||
+            asString(row.snippet);
           const existing = merged.get(dedupeKey);
           if (existing) {
             if (!existing.sourceKeys.includes(key)) existing.sourceKeys.push(key);
+            if (description.length > existing.description.length) {
+              existing.description = description;
+            }
           } else {
             const title = asString(row.title) || asString(row.position) || asString(row.role, 'Saved Role');
             const company =
@@ -218,6 +236,7 @@ export const opportunitiesRepository = {
               location: asString(row.location),
               status: asString(row.status, 'Saved'),
               url: asString(row.url) || asString(row.applyUrl) || asString(row.link),
+              description,
               sourceKeys: [key],
               raw: { ...row },
             });
@@ -234,6 +253,15 @@ export const opportunitiesRepository = {
     const fragmentedKeyCount = Object.values(byKeyCounts).filter((n) => n > 0).length;
     const unique = Array.from(merged.values());
     const duplicateEntryCount = Math.max(0, totalRawEntries - unique.length);
+    const duplicateClusters = unique
+      .filter((u) => (occurrenceCount.get(u.dedupeKey) || 1) > 1 || u.sourceKeys.length > 1)
+      .map((u) => ({
+        dedupeKey: u.dedupeKey,
+        title: u.title,
+        company: u.company,
+        occurrences: occurrenceCount.get(u.dedupeKey) || u.sourceKeys.length,
+        sourceKeys: [...u.sourceKeys],
+      }));
 
     return {
       unique,
@@ -241,6 +269,7 @@ export const opportunitiesRepository = {
       fragmentedKeyCount,
       byKeyCounts,
       jobRouteLinkCount,
+      duplicateClusters,
     };
   },
 
@@ -255,6 +284,7 @@ export const opportunitiesRepository = {
       company: u.company,
       location: u.location,
       status: u.status,
+      ...(u.description ? { description: u.description } : {}),
       ...(u.url ? { url: u.url } : {}),
     }));
     window.localStorage.setItem(KEYS.primarySavedJobs, JSON.stringify(consolidated));

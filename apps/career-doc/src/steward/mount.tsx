@@ -34,12 +34,19 @@ export function mountDataStewardWorkspace(
   const controllerRef: React.MutableRefObject<StewardControllerApi | null> = {
     current: null,
   };
+  const pendingOpenRef: React.MutableRefObject<{
+    view: Parameters<MountedStewardHandle['openView']>[0];
+    itemId?: string;
+  } | null> = {
+    current: null,
+  };
 
   let root: Root | null = createRoot(mountNode);
   root.render(
     React.createElement(DataStewardApp, {
       bridgeRef,
       controllerRef,
+      pendingOpenRef,
     })
   );
 
@@ -48,8 +55,12 @@ export function mountDataStewardWorkspace(
       bridgeRef.current = nextBridge;
       getCareerEngineCore().setBridge(nextBridge);
     },
-    openView: (view) => {
-      controllerRef.current?.openView(view);
+    openView: (view, itemId) => {
+      if (controllerRef.current) {
+        controllerRef.current.openView(view, itemId);
+      } else {
+        pendingOpenRef.current = { view, itemId };
+      }
     },
     runInspection: (trigger) => {
       if (controllerRef.current) {
@@ -78,6 +89,7 @@ export function mountDataStewardWorkspace(
     unmount: () => {
       root?.unmount();
       root = null;
+      pendingOpenRef.current = null;
       shadowRoot.replaceChildren();
     },
   };
@@ -88,6 +100,7 @@ declare global {
     __ceDataStewardWorkspace?: {
       mount: typeof mountDataStewardWorkspace;
       bootCore: typeof bootCareerEngineCore;
+      getCore: typeof getCareerEngineCore;
     };
   }
 }
@@ -96,6 +109,7 @@ if (typeof window !== 'undefined') {
   window.__ceDataStewardWorkspace = {
     mount: mountDataStewardWorkspace,
     bootCore: bootCareerEngineCore,
+    getCore: getCareerEngineCore,
   };
 }
 

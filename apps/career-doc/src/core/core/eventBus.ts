@@ -1,5 +1,5 @@
 import { createCorrelationId, makeCoreId } from '../shared/safeJson';
-import type { CoreEventRecord, DomainId } from '../types';
+import type { CoreEventRecord, DomainId, EventBusDiagnostics } from '../types';
 
 export const BRIDGED_LEGACY_EVENTS: Array<{ eventName: string; domains: DomainId[] }> = [
   { eventName: 'ce:profile-synced', domains: ['identity', 'employment', 'skills'] },
@@ -58,6 +58,8 @@ export class CoreEventBus {
   private buffer: CoreEventRecord[] = [];
   private domTeardowns: Array<() => void> = [];
   private bridged = false;
+  private totalEmitted = 0;
+  private listenerErrorCount = 0;
   private onError?: (source: string, err: unknown, correlationId?: string) => void;
 
   setErrorReporter(reporter: (source: string, err: unknown, correlationId?: string) => void): void {
@@ -98,6 +100,7 @@ export class CoreEventBus {
       timestamp: new Date().toISOString(),
       affectedDomains: options.affectedDomains || [],
     };
+    this.totalEmitted += 1;
     this.buffer = [record, ...this.buffer].slice(0, MAX_EVENT_BUFFER);
 
     const targets = [
@@ -108,6 +111,7 @@ export class CoreEventBus {
       try {
         listener(record, options.detail);
       } catch (err) {
+        this.listenerErrorCount += 1;
         this.onError?.(`eventBus:${channel}`, err, record.correlationId);
       }
     }
@@ -184,5 +188,23 @@ export class CoreEventBus {
 
   getRecentEvents(limit = 60): CoreEventRecord[] {
     return this.buffer.slice(0, limit);
+  }
+
+  getDiagnostics(): EventBusDiagnostics {
+    const entries = Array.from(this.listeners.entries()).map(([channel, set]) => ({
+      channel,
+      listeners: set.size,
+    }));
+    entries.sort((a, b) => b.listeners - a.listeners || a.channel.localeCompare(b.channel));
+    return {
+      bridged: this.bridged,
+      bridgedChannelCount: BRIDGED_LEGACY_EVENTS.length,
+      activeChannelCount: entries.length,
+      totalListeners: entries.reduce((sum, e) => sum + e.listeners, 0),
+      totalEmitted: this.totalEmitted,
+      listenerErrorCount: this.listenerErrorCount,
+      bufferedEvents: this.buffer.length,
+      topChannels: entries.slice(0, 10),
+    };
   }
 }

@@ -38,6 +38,7 @@ import { assistResumeWithAi } from '../services/aiService';
 import { AiDiffModal } from '../components/AiDiffModal';
 import { DOCUMENT_PROFILES, evaluateResumeStandards } from '../services/standardsEngine';
 import { QualityReportPanel } from '../components/QualityReportPanel';
+import { CareerEngineV2Panel } from '../components/CareerEngineV2Panel';
 
 const TEMPLATES: Array<{ id: ResumeTemplateId; label: string; desc: string }> = [
   { id: 'modern', label: 'Modern', desc: 'Clean editorial serif & refined spacing' },
@@ -357,6 +358,51 @@ export function ResumeBuilderModule() {
 
   return (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
+      <CareerEngineV2Panel
+        mode="resume"
+        resume={activeResume}
+        onRestoreDraftCopy={(ver) => {
+          const copy = createResume({
+            name: `${ver.label} (v${ver.versionNumber} Draft Copy)`,
+            fromProfile: false,
+            linkedJobId: ver.targetOpportunityId,
+          });
+          updateResume(copy.id, (prev) => ({
+            ...prev,
+            isMaster: false,
+            personal: {
+              ...prev.personal,
+              fullName: ver.content.fullName || prev.personal.fullName,
+              title: ver.content.headline || prev.personal.title,
+              email: ver.content.email || prev.personal.email,
+              phone: ver.content.phone || prev.personal.phone,
+              location: ver.content.location || prev.personal.location,
+            },
+            summary: {
+              ...prev.summary,
+              headline: ver.content.headline || prev.summary.headline,
+              summary: ver.content.summary,
+            },
+            skills: {
+              ...prev.skills,
+              technical: [...ver.content.skills],
+            },
+            workExperience: ver.content.roles.map((r, idx) => ({
+              id: r.id || `restored-${idx}`,
+              company: r.company,
+              position: r.title,
+              location: r.location || '',
+              employmentType: 'Full-time',
+              startDate: r.startDate,
+              endDate: r.endDate,
+              isCurrent: /^(present|current|now)$/i.test(r.endDate.trim()),
+              responsibilities: [...r.bullets],
+              achievements: [],
+              technologies: [],
+            })),
+          }));
+        }}
+      />
       {/* Mobile Panel Switcher */}
       <div className="lg:hidden flex items-center border-b border-slate-200 bg-white px-4 py-2 gap-2 shrink-0">
         {(['left', 'center', 'right'] as const).map((p) => (

@@ -122,28 +122,65 @@ export const applicationsRepository = {
 
     const apps: NormalizedApplicationRecord[] = [];
     const seen = new Set<string>();
-    const pushApp = (id: string, company: string, role: string, status: string, source: string) => {
+    const routesList = Array.isArray(planState?.routes)
+      ? planState.routes.map((r) => asRecord(r)).filter((r): r is Record<string, unknown> => Boolean(r))
+      : [];
+    const routeNameById = new Map(routesList.map((r) => [asString(r.id), asString(r.name)]));
+
+    const pickDate = (...vals: unknown[]): string | null => {
+      for (const v of vals) {
+        const s = asString(v);
+        if (s && Number.isFinite(Date.parse(s))) return s;
+      }
+      return null;
+    };
+
+    const pushApp = (
+      id: string,
+      company: string,
+      role: string,
+      status: string,
+      source: string,
+      meta: Record<string, unknown>
+    ) => {
       const key = `${company.toLowerCase()}::${role.toLowerCase()}`;
       if ((!company && !role) || seen.has(key)) return;
       seen.add(key);
-      const hasInterviewSession = sessions.some(
+      const matchedSession = sessions.find(
         (s) =>
           asString(s.company).toLowerCase() === company.toLowerCase() &&
           asString(s.position).toLowerCase() === role.toLowerCase()
       );
-      const hasCareerPlanRoute = Object.values(jobRoutes).some(
+      const matchedRouteEntry = Object.values(jobRoutes).find(
         (jr) =>
           asString(jr.company).toLowerCase() === company.toLowerCase() &&
           asString(jr.title).toLowerCase() === role.toLowerCase()
       );
+      const matchedRouteIds = Array.isArray(matchedRouteEntry?.routeIds)
+        ? matchedRouteEntry.routeIds.filter((x): x is string => typeof x === 'string')
+        : [];
+      const careerRouteId = matchedRouteIds[0] || undefined;
       apps.push({
         id,
         company: company || 'Employer',
         role: role || 'Role',
         status: status || 'Tracked',
         source,
-        hasInterviewSession,
-        hasCareerPlanRoute,
+        description:
+          asString(meta.description) || asString(meta.jobDescription) || asString(meta.summary) || undefined,
+        url: asString(meta.url) || asString(meta.jobUrl) || asString(meta.sourceUrl) || undefined,
+        location: asString(meta.location) || asString(meta.jobLocation) || undefined,
+        stageGroup: asString(meta.group) || asString(meta.stage) || asString(meta.column) || undefined,
+        notes: asString(meta.notes) || asString(meta.applicationNotes) || asString(meta.nextStep) || undefined,
+        appliedAt: pickDate(meta.appliedAt, meta.appliedDate, meta.applicationDate, meta.dateApplied, meta.createdAt),
+        updatedAt: pickDate(meta.updatedAt, meta.lastUpdated, meta.lastActivityAt, meta.modifiedAt),
+        followUpAt: pickDate(meta.followUpAt, meta.nextFollowUp, meta.reminderDate),
+        interviewAt: pickDate(meta.interviewAt, meta.interviewDate, matchedSession?.updatedAt),
+        interviewSessionId: matchedSession ? asString(matchedSession.id) || undefined : undefined,
+        careerRouteId,
+        careerRouteName: careerRouteId ? routeNameById.get(careerRouteId) || careerRouteId : undefined,
+        hasInterviewSession: Boolean(matchedSession),
+        hasCareerPlanRoute: Boolean(matchedRouteEntry),
       });
     };
 
@@ -154,9 +191,10 @@ export const applicationsRepository = {
       pushApp(
         asString(r.id, makeCoreId('app')),
         asString(r.company) || asString(r.organization),
-        asString(r.role) || asString(r.title) || asString(r.position),
+        asString(r.role) || asString(r.title) || asString(r.position) || asString(r.jobTitle),
         asString(r.status, 'Applied'),
-        'main-ui'
+        'main-ui',
+        r
       );
     }
 
@@ -167,13 +205,14 @@ export const applicationsRepository = {
       : [];
     for (const a of docJobs) {
       const r = asRecord(a);
-      if (!r) continue;
+      if (!r || r.isNoteOnly === true) continue;
       pushApp(
         asString(r.id, makeCoreId('app')),
         asString(r.company) || asString(r.companyName),
-        asString(r.role) || asString(r.title) || asString(r.position),
+        asString(r.role) || asString(r.title) || asString(r.position) || asString(r.jobTitle),
         asString(r.status, 'Tracked'),
-        'career-doc'
+        'career-doc',
+        r
       );
     }
 
@@ -186,7 +225,11 @@ export const applicationsRepository = {
 };
 
 export const resumesRepository = {
-  read(): { items: NormalizedResumeRecord[]; canonicalPortfolioCount: number } {
+  read(): {
+    items: NormalizedResumeRecord[];
+    canonicalPortfolioCount: number;
+    portfolioItems: Array<{ id: string; title: string; url: string; summary: string }>;
+  } {
     const docRaw =
       typeof window !== 'undefined'
         ? safeJsonParse<Record<string, unknown>>(window.localStorage.getItem(KEYS.careerDocWorkspace))
@@ -207,6 +250,8 @@ export const resumesRepository = {
         title: asString(rec.title) || asString(rec.name, 'Untitled resume'),
         updatedAt: asString(rec.updatedAt) || null,
         source: 'career-doc',
+        versionLabel: asString(rec.version) || asString(rec.style) || undefined,
+        targetRole: asString(rec.targetRole) || asString(rec.role) || undefined,
       });
     }
     if (items.length === 0 && docRaw && (docRaw.resume || docRaw.profile)) {
@@ -216,12 +261,29 @@ export const resumesRepository = {
         title: asString(resObj?.title, 'Active Career Doc Resume'),
         updatedAt: asString(docRaw.updatedAt) || null,
         source: 'career-doc',
+        versionLabel: asString(resObj?.style) || 'active',
       });
     }
-    const portfolio = Array.isArray(canonical?.portfolio) ? canonical.portfolio : [];
+    const portfolioRaw = Array.isArray(canonical?.portfolio) ? canonical.portfolio : [];
+    const portfolioItems = portfolioRaw
+      .map((entry, idx) => {
+        const rec = asRecord(entry);
+        if (!rec) return null;
+        const title = asString(rec.title) || asString(rec.name);
+        if (!title) return null;
+        return {
+          id: asString(rec.id, `port-${idx}`),
+          title,
+          url: asString(rec.url),
+          summary: asString(rec.summary) || asString(rec.description),
+        };
+      })
+      .filter((x): x is { id: string; title: string; url: string; summary: string } => Boolean(x));
+
     return {
       items,
-      canonicalPortfolioCount: portfolio.length,
+      canonicalPortfolioCount: portfolioItems.length,
+      portfolioItems,
     };
   },
 };

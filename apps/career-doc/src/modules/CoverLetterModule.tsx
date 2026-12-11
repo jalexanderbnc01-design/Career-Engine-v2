@@ -36,6 +36,7 @@ import { AiDiffModal } from '../components/AiDiffModal';
 import { AIWritingCompanion } from '../components/AIWritingCompanion';
 import { DOCUMENT_PROFILES, evaluateCoverLetterStandards } from '../services/standardsEngine';
 import { QualityReportPanel } from '../components/QualityReportPanel';
+import { CareerEngineV2Panel } from '../components/CareerEngineV2Panel';
 
 const CL_TEMPLATES: Array<{ id: CoverLetterTemplateId; label: string; desc: string }> = [
   { id: 'traditional', label: 'Traditional Business', desc: 'Formal business letter structure' },
@@ -477,6 +478,31 @@ export function CoverLetterModule() {
 
   return (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
+      <CareerEngineV2Panel
+        mode="cover-letter"
+        coverLetter={activeCoverLetter}
+        onLoadRevisionIntoEditor={(rev) => {
+          const nextParagraphs = [
+            { id: `p-open-${rev.revision}`, label: 'Opening', text: rev.opening },
+            ...rev.bodyParagraphs.map((text, idx) => ({
+              id: `p-body-${rev.revision}-${idx}`,
+              label: `Body ${idx + 1}`,
+              text,
+            })),
+            { id: `p-close-${rev.revision}`, label: 'Closing', text: rev.closing },
+          ].filter((p) => p.text.trim().length > 0);
+          updateCoverLetter(activeCoverLetter.id, (prev) => ({
+            ...prev,
+            content: {
+              ...prev.content,
+              salutation: rev.greeting,
+              paragraphs: nextParagraphs.length > 0 ? nextParagraphs : prev.content.paragraphs,
+              closingSignOff: rev.signOff,
+              signatureName: rev.signatureName || prev.content.signatureName,
+            },
+          }));
+        }}
+      />
       {/* Mobile Panel Switcher */}
       <div className="lg:hidden flex items-center border-b border-slate-200 bg-white px-4 py-2 gap-2 shrink-0">
         {(['left', 'center', 'right'] as const).map((p) => (

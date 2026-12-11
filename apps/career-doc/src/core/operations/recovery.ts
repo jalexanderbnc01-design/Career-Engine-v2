@@ -65,6 +65,8 @@ export class RecoveryJournalStore {
 
   beginCheckpoint(input: {
     proposalId: string;
+    proposalRevision?: number;
+    planId?: string;
     actionType: ProposalActionType;
     title: string;
     domain: DomainId;
@@ -72,11 +74,14 @@ export class RecoveryJournalStore {
     targetKeys: string[];
     beforeRawValues: Record<string, string | null>;
     payload: Record<string, unknown>;
+    scopedSteps?: RecoveryCheckpoint['scopedSteps'];
     originAgent: AgentId;
   }): RecoveryCheckpoint {
     const checkpoint: RecoveryCheckpoint = {
       id: makeCoreId('chk'),
       proposalId: input.proposalId,
+      proposalRevision: input.proposalRevision,
+      planId: input.planId,
       actionType: input.actionType,
       title: input.title,
       domain: input.domain,
@@ -86,6 +91,7 @@ export class RecoveryJournalStore {
       targetKeys: [...input.targetKeys],
       beforeRawValues: { ...input.beforeRawValues },
       payload: { ...input.payload },
+      scopedSteps: input.scopedSteps ? [...input.scopedSteps] : undefined,
       originAgent: input.originAgent,
     };
     this.checkpoints = [checkpoint, ...this.checkpoints].slice(0, MAX_CHECKPOINTS);
