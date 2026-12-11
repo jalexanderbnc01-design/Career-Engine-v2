@@ -4,4 +4,4 @@
 - Slate-only bridge routes, approval/execution system, Workspace, Evidence, File Browser authority, Clay and Notion are not reproduced.
 - Firebase authentication/cloud sync and Drive export are disabled until the operator supplies a separately managed configuration.
 - AI generation requires an explicitly configured server-side provider. No inference test has been run.
-- Visual browser validation requires an available browser runtime and remains pending if one is unavailable.
+- Rendered browser validation is currently blocked because the approved Slate Browser is configured for a Chromium binary that is absent. HTTP route validation passed; no visual parity claim is made.

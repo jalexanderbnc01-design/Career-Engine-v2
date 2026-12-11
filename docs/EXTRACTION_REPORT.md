@@ -10,6 +10,8 @@ Excluded: all Career Engine runtime data, personal documents, workspace snapshot
 
 ## Validation record
 
-- Dependency-map, portability and secret scans pass before commit.
-- Clean clone installation/build/runtime verification is performed after committing this branch and recorded with its result in the commit history/report update.
+- Dependency-map, portability and secret scans pass.
+- A fresh clone of `codex/career-engine-v2-extraction` installed with standard `npm install` (350 packages, 0 audit vulnerabilities), passed `npm run verify`, and served all retained routes with HTTP 200.
+- Standalone workspace persistence completed a synthetic save/reload round trip through `POST` and `GET /api/career/workspace`.
+- Rendered browser validation is blocked: the approved Slate Browser cannot initialize because its configured Chromium binary is absent. This has not been substituted with Chrome or Edge.
 - No AI inference is performed. Per Slate policy, any future test must explicitly use Ollama with `gpt-oss:20b`; cloud hosting cannot presume local connectivity.
