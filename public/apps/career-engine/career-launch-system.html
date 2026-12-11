@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Career Launch System - Skill Manager & Graph Builder</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Force-Graph library -->
+    <script src="https://unpkg.com/force-graph"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #0b0b0e;
+            font-family: 'Inter', sans-serif;
+            color: white;
+            user-select: none;
+        }
+
+        #graph-container {
+            width: 100vw;
+            height: 100vh;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 10;
+        }
+
+        .toolbar-btn {
+            transition: all 0.2s ease-in-out;
+            color: #a1a1aa;
+        }
+        
+        .toolbar-btn:hover {
+            color: #ffffff;
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .toolbar-btn.active {
+            background-color: rgba(59, 130, 246, 0.2);
+            color: #60a5fa;
+        }
+
+        /* Slide-over Drawers & Modals */
+        .drawer {
+            transform: translateX(110%);
+            transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .drawer.open {
+            transform: translateX(0);
+        }
+
+        .modal {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease-in-out;
+        }
+        .modal.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.02);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Interactive Graph Canvas -->
+    <div id="graph-container"></div>
+
+    <!-- Top Navigation & Role Targeting Header -->
+    <div class="absolute top-6 left-6 z-20 flex items-center space-x-4 pointer-events-auto">
+        <div class="bg-[#141417]/90 backdrop-blur-xl border border-white/10 rounded-2xl px-4 py-3 shadow-2xl flex items-center space-x-3">
+            <div class="w-3 h-3 rounded-full bg-blue-500 animate-pulse"></div>
+            <div>
+                <h1 class="text-sm font-bold tracking-wide text-white/90">Career Launch System</h1>
+                <p class="text-[11px] text-white/40">Skill Graph & Roadmap Builder</p>
+            </div>
+        </div>
+
+        <!-- Target Role Selector Dropdown -->
+        <div class="bg-[#141417]/90 backdrop-blur-xl border border-white/10 rounded-2xl px-4 py-2.5 shadow-2xl flex items-center space-x-3">
+            <div class="text-blue-400 text-lg"><i class="ph ph-target"></i></div>
+            <div class="flex flex-col">
+                <span class="text-[10px] uppercase font-semibold tracking-wider text-white/40">Target Role</span>
+                <select id="target-role-select" onchange="onTargetRoleChange(this.value)" class="bg-transparent text-sm font-semibold text-white focus:outline-none cursor-pointer mt-0.5 pr-2">
+                    <!-- Populated dynamically -->
+                </select>
+            </div>
+            <button onclick="openRoleManagerModal()" class="p-1.5 text-white/40 hover:text-white hover:bg-white/5 rounded-lg transition-all" title="Manage Roles">
+                <i class="ph ph-gear text-base"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Top Right Hub & Quick Actions -->
+    <div class="absolute top-6 right-6 z-20 flex items-center space-x-3 pointer-events-auto">
+        <!-- Hub Top 3 Plans Widget Button -->
+        <button onclick="openHubModal()" class="bg-[#141417]/90 hover:bg-[#1c1c21] backdrop-blur-xl border border-white/10 rounded-2xl px-4 py-3 shadow-2xl flex items-center space-x-3 transition-all group">
+            <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-lg group-hover:scale-105 transition-transform">
+                <i class="ph ph-list-checks"></i>
+            </div>
+            <div class="text-left">
+                <div class="text-xs font-semibold text-white flex items-center gap-1.5">
+                    <span>Action Hub</span>
+                    <span id="hub-badge" class="px-1.5 py-0.2 bg-amber-500/20 text-amber-400 text-[10px] rounded-full">0 open</span>
+                </div>
+                <p class="text-[11px] text-white/40">Top 3 urgent plan steps</p>
+            </div>
+        </button>
+
+        <!-- Add Skill Button -->
+        <button onclick="openAddSkillModal()" class="bg-blue-600 hover:bg-blue-500 text-white font-medium text-sm px-4 py-3 rounded-2xl shadow-lg shadow-blue-600/30 flex items-center gap-2 transition-all">
+            <i class="ph ph-plus text-lg"></i> Add Skill
+        </button>
+    </div>
+
+    <!-- Gap Summary Widget (Top Center Overlay) -->
+    <div id="gap-summary-widget" class="absolute top-6 left-1/2 transform -translate-x-1/2 z-20 pointer-events-auto bg-[#141417]/90 backdrop-blur-xl border border-white/10 rounded-2xl px-5 py-2.5 shadow-2xl hidden items-center space-x-6">
+        <div class="flex items-center space-x-2">
+            <div id="gap-status-icon" class="text-lg text-emerald-400"><i class="ph ph-check-circle"></i></div>
+            <div>
+                <div id="gap-skills-met" class="text-xs font-semibold text-white">0 / 0 Required Skills Met</div>
+                <div class="text-[10px] text-white/40">Target Role Readiness</div>
+            </div>
+        </div>
+        <div class="w-[1px] h-6 bg-white/10"></div>
+        <div class="flex items-center space-x-3">
+            <div>
+                <div id="gap-coverage-pct" class="text-xs font-bold text-blue-400">0%</div>
+                <div class="text-[10px] text-white/40">Weighted Coverage</div>
+            </div>
+            <div class="w-16 bg-white/10 rounded-full h-2 overflow-hidden">
+                <div id="gap-progress-bar" class="bg-blue-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Skill Manager Side Panel (Drawer) -->
+    <div id="skill-drawer" class="drawer fixed top-4 right-4 bottom-4 w-[420px] bg-[#141417]/95 backdrop-blur-2xl border border-white/10 rounded-2xl p-6 z-50 flex flex-col shadow-[0_20px_50px_rgba(0,0,0,0.8)] overflow-hidden">
+        <div class="flex items-center justify-between pb-4 border-b border-white/10">
+            <div class="flex items-center space-x-3">
+                <div id="drawer-domain-icon" class="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center text-blue-400 text-xl">
+                    <i class="ph ph-cpu"></i>
+                </div>
+                <div>
+                    <h2 id="drawer-skill-name" class="text-base font-semibold text-white leading-snug">Skill Name</h2>
+                    <span id="drawer-domain-badge" class="text-[10px] uppercase tracking-wider font-medium text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md">Engineering</span>
+                </div>
+            </div>
+            <button onclick="closeSkillDrawer()" class="text-white/40 hover:text-white p-1.5 rounded-xl hover:bg-white/5 transition-all"><i class="ph ph-x text-lg"></i></button>
+        </div>
+        
+        <div class="py-5 flex-1 overflow-y-auto space-y-6 pr-1">
+            <!-- Gap Warning Banner -->
+            <div id="drawer-gap-banner" class="hidden bg-red-500/10 border border-red-500/20 rounded-xl p-3.5 flex items-start space-x-3">
+                <i class="ph ph-warning-circle text-red-400 text-lg mt-0.5"></i>
+                <div>
+                    <div class="text-xs font-semibold text-red-400">Skill Gap Detected</div>
+                    <p id="drawer-gap-text" class="text-xs text-white/70 mt-0.5">Needs strong level, you're at working.</p>
+                </div>
+            </div>
+
+            <!-- Skill Properties (Level, Last Used, Notes) -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-white/[0.03] p-3 rounded-xl border border-white/5">
+                    <label class="text-[10px] font-semibold text-white/40 uppercase tracking-wider block mb-1">Proficiency Level</label>
+                    <select id="drawer-skill-level" onchange="updateSkillLevel(this.value)" class="w-full bg-black/40 text-xs font-medium text-white border border-white/10 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-500">
+                        <option value="learning">Learning</option>
+                        <option value="working">Working</option>
+                        <option value="strong">Strong</option>
+                        <option value="expert">Expert</option>
+                    </select>
+                </div>
+                <div class="bg-white/[0.03] p-3 rounded-xl border border-white/5">
+                    <label class="text-[10px] font-semibold text-white/40 uppercase tracking-wider block mb-1">Last Used Date</label>
+                    <input type="date" id="drawer-last-used" onchange="updateSkillLastUsed(this.value)" class="w-full bg-black/40 text-xs font-medium text-white border border-white/10 rounded-lg px-2 py-2 focus:outline-none focus:border-blue-500">
+                </div>
+            </div>
+
+            <div class="bg-white/[0.03] p-3 rounded-xl border border-white/5">
+                <label class="text-[10px] font-semibold text-white/40 uppercase tracking-wider block mb-1">Notes & Context</label>
+                <textarea id="drawer-notes" rows="2" onblur="updateSkillNotes(this.value)" placeholder="Add professional context..." class="w-full bg-black/40 text-xs text-white/80 border border-white/10 rounded-lg p-2.5 focus:outline-none focus:border-blue-500 resize-none"></textarea>
+            </div>
+
+            <!-- Evidence Section -->
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-xs font-semibold text-white/40 uppercase tracking-wider">Evidence Items</h3>
+                    <button onclick="openAddEvidenceModal()" class="text-xs text-blue-400 hover:text-blue-300 font-medium flex items-center gap-1">
+                        <i class="ph ph-plus text-sm"></i> Add Evidence
+                    </button>
+                </div>
+                <div id="drawer-evidence-list" class="space-y-2">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- Skill Plans & Builder Section -->
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-xs font-semibold text-white/40 uppercase tracking-wider">Action Plans & Steps</h3>
+                    <button onclick="openAddPlanModal()" class="text-xs text-amber-400 hover:text-amber-300 font-medium flex items-center gap-1">
+                        <i class="ph ph-plus text-sm"></i> Create Plan
+                    </button>
+                </div>
+                <div id="drawer-plans-list" class="space-y-2.5">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+        </div>
+
+        <div class="pt-4 border-t border-white/10 flex items-center justify-between">
+            <button onclick="deleteCurrentSkill()" class="text-xs text-red-400 hover:text-red-300 font-medium flex items-center gap-1.5 px-3 py-2 rounded-lg hover:bg-red-500/10 transition-all">
+                <i class="ph ph-trash text-base"></i> Remove Skill
+            </button>
+            <button onclick="closeSkillDrawer()" class="px-4 py-2 bg-white/10 hover:bg-white/15 text-white text-xs font-medium rounded-xl transition-all">
+                Close Panel
+            </button>
+        </div>
+    </div>
+
+    <!-- Floating Domain Filter Bar (Bottom Center) -->
+    <div class="fixed bottom-8 left-1/2 transform -translate-x-1/2 bg-[#141417]/90 backdrop-blur-xl border border-white/10 rounded-full px-4 py-2.5 flex items-center space-x-2 shadow-[0_12px_40px_rgba(0,0,0,0.6)] z-40">
+        <button class="toolbar-btn active px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5" onclick="filterDomain('ALL')">
+            <i class="ph ph-squares-four text-base"></i> All Domains
+        </button>
+        <button class="toolbar-btn px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 text-blue-400" onclick="filterDomain('Engineering')">
+            <i class="ph ph-code text-base"></i> Engineering
+        </button>
+        <button class="toolbar-btn px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 text-emerald-400" onclick="filterDomain('Data & AI')">
+            <i class="ph ph-brain text-base"></i> Data & AI
+        </button>
+        <button class="toolbar-btn px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 text-violet-400" onclick="filterDomain('Cloud & DevOps')">
+            <i class="ph ph-cloud text-base"></i> Cloud & DevOps
+        </button>
+        
+        <div class="w-[1px] h-5 bg-white/15 mx-1"></div>
+        
+        <button class="toolbar-btn p-2 rounded-lg" title="Reset View" onclick="resetGraphView()"><i class="ph ph-arrows-out text-lg"></i></button>
+    </div>
+
+    <!-- MODALS -->
+
+    <!-- 1. Add Skill Modal -->
+    <div id="modal-add-skill" class="modal fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm pointer-events-none">
+        <div class="bg-[#18181c] border border-white/15 rounded-2xl w-full max-w-md p-6 shadow-2xl transform scale-95 transition-transform duration-200" id="modal-add-skill-box">
+            <div class="flex items-center justify-between pb-4 border-b border-white/10 mb-4">
+                <h3 class="text-base font-semibold text-white">Add New Skill</h3>
+                <button onclick="closeAddSkillModal()" class="text-white/40 hover:text-white"><i class="ph ph-x text-lg"></i></button>
+            </div>
+            <form onsubmit="handleAddSkillSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="text-xs font-medium text-white/60 block mb-1">Skill Name</label>
+                    <input type="text" id="new-skill-name" required placeholder="e.g. Kubernetes, React, Python" class="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="text-xs font-medium text-white/60 block mb-1">Domain</label>
+                    <select id="new-skill-domain" class="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                        <option value="Engineering">Engineering</option>
+                        <option value="Data & AI">Data & AI</option>
+                        <option value="Cloud & DevOps">Cloud & DevOps</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs font-medium text-white/60 block mb-1">Initial Level</label>
+                    <select id="new-skill-level" class="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                        <option value="learning">Learning</option>
+                        <option value="working" selected>Working</option>
+                        <option value="strong">Strong</option>
+                        <option value="expert">Expert</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs font-medium text-white/60 block mb-1">Notes / Description</label>
+                    <textarea id="new-skill-notes" rows="2" placeholder="Brief notes..." class="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 resize-none"></textarea>
+                </div>
+                <div class="flex justify-end space-x-3 pt-3">
+                    <button type="button" onclick="closeAddSkillModal()" class="px-4 py-2 bg-white/10 hover:bg-white/15 text-white text-xs font-medium rounded-xl">Cancel</button>
+                    <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium rounded-xl shadow-lg shadow-blue-600/30">Save Skill</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. Add Evidence Modal -->
+    <div id="modal-add-evidence" class="modal fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm pointer-events-none">
+        <div class="bg-[#18181c] border border-white/15 rounded-2xl w-full max-w-md p-6 shadow-2xl">
+            <div class="flex items-center justify-between pb-4 border-b border-white/10 mb-4">
+                <h3 class="text-base font-semibold text-white">Add Skill Evidence</h3>
+                <button onclick="closeAddEvidenceModal()" class="text-white/40 hover:text-white"><i class="ph ph-x text-lg"></i></button>
+            </div>
+            <form onsubmit="handleAddEvidenceSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="text-xs font-medium text-white/60 block mb-1">Evidence Type</label>
+                    <select id="new-ev-type" class="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                        <option value="project">Project</option>
+                        <option value="drive_file">Drive File</option>
+                        <option value="certificate">Certificate</option>
+                        <option value="job_application">Job Application</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs font-medium text-white/60 block mb-1">Title / Name</label>
+                    <input type="text" id="new-ev-title" required placeholder="e.g. AWS Cloud Architect Badge" class="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="text-xs font-medium text-white/60 block mb-1">URL or Reference</label>
+                    <input type="text" id="new-ev-ref" required placeholder="https://... or gdrive://..." class="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="text-xs font-medium text-white/60 block mb-1">Date</label>
+                    <input type="date" id="new-ev-date" required class="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                </div>
+                <div class="flex justify-end space-x-3 pt-3">
+                    <button type="button" onclick="closeAddEvidenceModal()" class="px-4 py-2 bg-white/10 hover:bg-white/15 text-white text-xs font-medium rounded-xl">Cancel</button>
+                    <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium rounded-xl shadow-lg shadow-blue-600/30">Add Evidence</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. Add Plan / Step Modal -->
+    <div id="modal-add-plan" class="modal fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm pointer-events-none">
+        <div class="bg-[#18181c] border border-white/15 rounded-2xl w-full max-w-md p-6 shadow-2xl">
+            <div class="flex items-center justify-between pb-4 border-b border-white/10 mb-4">
+                <h3 class="text-base font-semibold text-white">Create Action Plan Step</h3>
+                <button onclick="closeAddPlanModal()" class="text-white/40 hover:text-white"><i class="ph ph-x text-lg"></i></button>
+            </div>
+            <form onsubmit="handleAddPlanSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="text-xs font-medium text-white/60 block mb-1">Step Type</label>
+                    <select id="new-plan-type" class="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                        <option value="build_project">Build a Project</option>
+                        <option value="take_course">Take a Course</option>
+                        <option value="tailor_application">Tailor Application</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs font-medium text-white/60 block mb-1">Step Title</label>
+                    <input type="text" id="new-plan-title" required placeholder="e.g. Complete Advanced React Course" class="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="text-xs font-medium text-white/60 block mb-1">Due Date</label>
+                    <input type="date" id="new-plan-duedate" required class="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                </div>
+                <div class="flex justify-end space-x-3 pt-3">
+                    <button type="button" onclick="closeAddPlanModal()" class="px-4 py-2 bg-white/10 hover:bg-white/15 text-white text-xs font-medium rounded-xl">Cancel</button>
+                    <button type="submit" class="px-5 py-2 bg-amber-600 hover:bg-amber-500 text-white text-xs font-medium rounded-xl shadow-lg shadow-amber-600/30">Create Plan Step</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 4. Hub Modal (Top 3 Open Plans) -->
+    <div id="modal-hub" class="modal fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm pointer-events-none">
+        <div class="bg-[#18181c] border border-white/15 rounded-2xl w-full max-w-lg p-6 shadow-2xl">
+            <div class="flex items-center justify-between pb-4 border-b border-white/10 mb-4">
+                <div class="flex items-center space-x-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-lg"><i class="ph ph-list-checks"></i></div>
+                    <h3 class="text-base font-semibold text-white">Action Hub - Top Open Plans</h3>
+                </div>
+                <button onclick="closeHubModal()" class="text-white/40 hover:text-white"><i class="ph ph-x text-lg"></i></button>
+            </div>
+            <p class="text-xs text-white/60 mb-4">Top urgent plan steps sorted by due date across all skills:</p>
+            <div id="hub-plans-container" class="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
+                <!-- Populated dynamically -->
+            </div>
+            <div class="mt-6 pt-4 border-t border-white/10 flex justify-end">
+                <button onclick="closeHubModal()" class="px-4 py-2 bg-white/10 hover:bg-white/15 text-white text-xs font-medium rounded-xl">Close Hub</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Role Manager Modal -->
+    <div id="modal-roles" class="modal fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm pointer-events-none">
+        <div class="bg-[#18181c] border border-white/15 rounded-2xl w-full max-w-xl p-6 shadow-2xl">
+            <div class="flex items-center justify-between pb-4 border-b border-white/10 mb-4">
+                <h3 class="text-base font-semibold text-white">Manage Target Roles & Requirements</h3>
+                <button onclick="closeRoleManagerModal()" class="text-white/40 hover:text-white"><i class="ph ph-x text-lg"></i></button>
+            </div>
+            <div class="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
+                <div id="roles-list-container" class="space-y-3">
+                    <!-- Populated dynamically -->
+                </div>
+                <div class="pt-4 border-t border-white/10">
+                    <h4 class="text-xs font-semibold text-white/60 uppercase tracking-wider mb-3">Add New Target Role</h4>
+                    <form onsubmit="handleAddNewRoleSubmit(event)" class="space-y-3">
+                        <input type="text" id="new-role-name" required placeholder="Role Title (e.g. AI Systems Engineer)" class="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
+                        <select id="new-role-domain" class="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
+                            <option value="Engineering">Engineering</option>
+                            <option value="Data & AI">Data & AI</option>
+                            <option value="Cloud & DevOps">Cloud & DevOps</option>
+                        </select>
+                        <textarea id="new-role-desc" rows="2" placeholder="Role description..." class="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500 resize-none"></textarea>
+                        <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium rounded-xl shadow-lg shadow-blue-600/30">Create Role</button>
+                    </form>
+                </div>
+            </div>
+            <div class="mt-6 pt-4 border-t border-white/10 flex justify-end">
+                <button onclick="closeRoleManagerModal()" class="px-4 py-2 bg-white/10 hover:bg-white/15 text-white text-xs font-medium rounded-xl">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. Skill Level Upgrade Prompt Modal -->
+    <div id="modal-upgrade-level" class="modal fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm pointer-events-none">
+        <div class="bg-[#18181c] border border-white/15 rounded-2xl w-full max-w-sm p-6 text-center shadow-2xl">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-2xl mx-auto mb-3">
+                <i class="ph ph-trend-up"></i>
+            </div>
+            <h3 class="text-base font-semibold text-white mb-1">Step Completed!</h3>
+            <p id="upgrade-prompt-text" class="text-xs text-white/70 mb-5">Would you like to upgrade your skill level for Civil 3D?</p>
+            <div class="space-y-2 mb-5">
+                <select id="upgrade-target-level" class="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500">
+                    <option value="learning">Learning</option>
+                    <option value="working">Working</option>
+                    <option value="strong">Strong</option>
+                    <option value="expert">Expert</option>
+                </select>
+            </div>
+            <div class="flex space-x-3">
+                <button onclick="confirmSkillUpgrade(false)" class="flex-1 py-2 bg-white/10 hover:bg-white/15 text-white text-xs font-medium rounded-xl">Keep Level</button>
+                <button onclick="confirmSkillUpgrade(true)" class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium rounded-xl shadow-lg shadow-emerald-600/30">Upgrade Level</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-[#1c1c21] border border-white/15 text-white text-xs px-4 py-3 rounded-xl shadow-2xl z-50 flex items-center space-x-3 opacity-0 pointer-events-none transition-all duration-300">
+        <i class="ph ph-check-circle text-emerald-400 text-lg"></i>
+        <span id="toast-msg">Action completed successfully</span>
+    </div>
+
+    <script>
+        // Simulated Database Storage Key & Schema
+        const DB_KEY = 'career_launch_system_db_v2';
+
+        const defaultDb = {
+            skills: [
+                { id: 'sk_civil', name: 'Civil 3D', domain: 'Engineering', level: 'working', last_used_date: '2026-01-15', notes: 'Infrastructure design and corridor modeling.' },
+                { id: 'sk_revit', name: 'Revit', domain: 'Engineering', level: 'working', last_used_date: '2026-02-01', notes: 'BIM modeling for architectural structures.' },
+                { id: 'sk_blender', name: 'Blender', domain: 'Data & AI', level: 'working', last_used_date: '2025-12-10', notes: '3D modeling, rigging, and procedural shaders.' },
+                { id: 'sk_unreal', name: 'Unreal Engine', domain: 'Cloud & DevOps', level: 'working', last_used_date: '2026-02-10', notes: 'Real-time rendering and interactive 3D environments.' },
+                { id: 'sk_three', name: 'Three.js', domain: 'Engineering', level: 'working', last_used_date: '2026-02-20', notes: 'Web-based 3D graphics and shaders.' },
+                { id: 'sk_js', name: 'JavaScript', domain: 'Engineering', level: 'working', last_used_date: '2026-02-25', notes: 'Core web scripting and asynchronous programming.' }
+            ],
+            roles: [
+                { id: 'role_bim', name: 'BIM & Infra Lead', domain: 'Engineering', description: 'Leads digital engineering and parametric infrastructure workflows.' },
+                { id: 'role_creative', name: 'Creative Technologist', domain: 'Data & AI', description: 'Bridges creative design and interactive 3D web technologies.' },
+                { id: 'role_frontend', name: 'Frontend Architect', domain: 'Engineering', description: 'Architects enterprise web applications with advanced UI/UX and 3D integration.' }
+            ],
+            role_requirements: [
+                { role_id: 'role_bim', skill_id: 'sk_civil', required_level: 'strong' },
+                { role_id: 'role_bim', skill_id: 'sk_revit', required_level: 'expert' },
+                { role_id: 'role_creative', skill_id: 'sk_blender', required_level: 'strong' },
+                { role_id: 'role_creative', skill_id: 'sk_unreal', required_level: 'working' },
+                { role_id: 'role_creative', skill_id: 'sk_three', required_level: 'strong' },
+                { role_id: 'role_frontend', skill_id: 'sk_js', required_level: 'expert' },
+                { role_id: 'role_frontend', skill_id: 'sk_three', required_level: 'working' },
+                { role_id: 'role_frontend', skill_id: 'sk_revit', required_level: 'learning' }
+            ],
+            skill_evidence: [
+                { id: 'ev_1', skill_id: 'sk_civil', type: 'project', title: 'Highway Corridor 3D', url_or_ref: 'https://github.com/example/highway-bim', date: '2026-01-10' },
+                { id: 'ev_2', skill_id: 'sk_revit', type: 'certificate', title: 'Autodesk Certified Professional', url_or_ref: 'https://autodesk.com/cert/12345', date: '2025-11-20' },
+                { id: 'ev_3', skill_id: 'sk_three', type: 'drive_file', title: 'Interactive Shader Playground', url_or_ref: 'gdrive://file/xyz123', date: '2026-02-18' }
+            ],
+            skill_plans: [
+                { id: 'plan_1', skill_id: 'sk_civil', step_type: 'build_project', title: 'Advanced Drainage Intersect Model', status: 'doing', due_date: '2026-03-15' },
+                { id: 'plan_2', skill_id: 'sk_revit', step_type: 'take_course', title: 'Advanced Revit Dynamo Automation', status: 'todo', due_date: '2026-03-30' },
+                { id: 'plan_3', skill_id: 'sk_three', step_type: 'build_project', title: 'WebGL Portfolio Showcase', status: 'doing', due_date: '2026-03-10' }
+            ]
+        };
+
+        let db = JSON.parse(localStorage.getItem(DB_KEY)) || defaultDb;
+        function saveDb() {
+            localStorage.setItem(DB_KEY, JSON.stringify(db));
+        }
+
+        // ---- Workspace ↔ Notion bridge (cls: protocol) --------------------
+        // The Slate Career Engine "Notion" tab asks this page for its current
+        // content via postMessage. We answer with a snapshot of the selected
+        // skill (or a role overview) as bridge blocks so it can be pushed to
+        // Notion from the bridge bar.
+        function buildWorkspacePagePayload() {
+            const blocks = [];
+            const skill = db.skills.find(s => s.id === selectedSkillId);
+            if (skill) {
+                const plans = (db.skill_plans || []).filter(p => p.skill_id === skill.id);
+                const evidence = (db.skill_evidence || []).filter(ev => ev.skill_id === skill.id);
+                const requiredBy = (db.role_requirements || [])
+                    .filter(rq => rq.skill_id === skill.id)
+                    .map(rq => {
+                        const role = (db.roles || []).find(r => r.id === rq.role_id);
+                        return role ? `${role.name} (required: ${rq.required_level})` : null;
+                    }).filter(Boolean);
+                blocks.push({ type: 'h2', text: skill.name + (skill.level ? ` — ${skill.level}` : '') });
+                if (skill.domain) blocks.push({ type: 'bullet', text: `Domain: ${skill.domain}` });
+                if (skill.notes) blocks.push({ type: 'text', text: skill.notes });
+                if (evidence.length) {
+                    blocks.push({ type: 'h3', text: 'Evidence' });
+                    for (const ev of evidence) {
+                        blocks.push({ type: 'bullet', text: `${ev.title}${ev.url_or_ref ? ' — ' + ev.url_or_ref : ''}${ev.date ? ' (' + ev.date + ')' : ''}` });
+                    }
+                }
+                if (plans.length) {
+                    blocks.push({ type: 'h3', text: 'Learning / build plan' });
+                    for (const p of plans) {
+                        const prefix = p.status === 'doing' ? '[in progress] ' : (p.status === 'done' ? '[done] ' : '');
+                        blocks.push({ type: 'todo', text: prefix + p.title + (p.due_date ? ' (due ' + p.due_date + ')' : ''), checked: p.status === 'done' });
+                    }
+                }
+                if (requiredBy.length) {
+                    blocks.push({ type: 'h3', text: 'Required by roles' });
+                    for (const line of requiredBy) blocks.push({ type: 'bullet', text: line });
+                }
+                return { title: 'Skill: ' + skill.name, icon: '🧭', blocks, updated: Date.now() };
+            }
+            // No skill selected — role / portfolio overview snapshot.
+            blocks.push({ type: 'h2', text: 'Career Launch System overview' });
+            for (const role of (db.roles || [])) {
+                blocks.push({ type: 'bullet', text: `${role.name} (${role.domain})` });
+                if (role.description) blocks.push({ type: 'text', text: role.description });
+            }
+            if (db.skills && db.skills.length) {
+                blocks.push({ type: 'h3', text: 'Skills' });
+                for (const s of db.skills) blocks.push({ type: 'bullet', text: `${s.name} — ${s.level}${s.domain ? ' · ' + s.domain : ''}` });
+            }
+            return { title: 'Career Launch System snapshot', icon: '🚀', blocks, updated: Date.now() };
+        }
+
+        window.addEventListener('message', (event) => {
+            const data = event.data;
+            if (!data || typeof data !== 'object') return;
+            if (data.type === 'cls:get-page') {
+                const payload = buildWorkspacePagePayload();
+                if (event.source && typeof event.source.postMessage === 'function') {
+                    event.source.postMessage({ type: 'cls:push-page', payload }, event.origin);
+                }
+            } else if (data.type === 'cls:import-page' && data.payload) {
+                try {
+                    const imports = JSON.parse(localStorage.getItem('career_launch_system_notion_imports_v1')) || [];
+                    imports.unshift({ id: 'imp_' + Date.now().toString(36), ...data.payload, importedAt: new Date().toISOString() });
+                    localStorage.setItem('career_launch_system_notion_imports_v1', JSON.stringify(imports.slice(0, 50)));
+                } catch (_) { /* storage full: ignore */ }
+            }
+        });
+
+        // Domain Color Taxonomy
+        const DOMAINS = {
+            'Engineering': '#3b82f6',     // Blue
+            'Data & AI': '#10b981',       // Emerald
+            'Cloud & DevOps': '#8b5cf6'   // Violet
+        };
+
+        const LEVEL_RANKS = { 'learning': 1, 'working': 2, 'strong': 3, 'expert': 4 };
+
+        let currentDomainFilter = 'ALL';
+        let currentRoleId = db.roles.length > 0 ? db.roles[0].id : null;
+        let selectedSkillId = null;
+        let pendingPlanForUpgrade = null; // for level upgrade prompt
+        let highlightedNode = null;
+        let connectedNodeIds = new Set();
+        let graphInstance = null;
+
+        // Initialize App
+        window.addEventListener('DOMContentLoaded', () => {
+            initRoleSelector();
+            initGraph();
+            updateGapSummary();
+            updateHubBadge();
+        });
+
+        // Role Selector Init
+        function initRoleSelector() {
+            const select = document.getElementById('target-role-select');
+            select.innerHTML = '';
+            
+            if (db.roles.length === 0) {
+                select.innerHTML = '<option value="">No roles available (Add one)</option>';
+                currentRoleId = null;
+                document.getElementById('gap-summary-widget').classList.add('hidden');
+                return;
+            }
+
+            db.roles.forEach(role => {
+                const opt = document.createElement('option');
+                opt.value = role.id;
+                opt.textContent = role.name;
+                if (role.id === currentRoleId) opt.selected = true;
+                select.appendChild(opt);
+            });
+
+            if (!currentRoleId && db.roles.length > 0) {
+                currentRoleId = db.roles[0].id;
+                select.value = currentRoleId;
+            }
+        }
+
+        function onTargetRoleChange(roleId) {
+            currentRoleId = roleId;
+            updateGapSummary();
+            if (graphInstance) refreshGraphData();
+        }
+
+        // Gap & Coverage Calculations
+        function calculateGapsForRole(roleId) {
+            if (!roleId) return { requirements: [], metCount: 0, totalCount: 0, coveragePct: 0 };
+            const reqs = db.role_requirements.filter(r => r.role_id === roleId);
+            let metCount = 0;
+            let totalScore = 0;
+
+            const evaluated = reqs.map(req => {
+                const skill = db.skills.find(s => s.id === req.skill_id);
+                const userLevel = skill ? skill.level : 'learning';
+                const userRank = LEVEL_RANKS[userLevel] || 1;
+                const reqRank = LEVEL_RANKS[req.required_level] || 1;
+                const isMet = userRank >= reqRank;
+                if (isMet) metCount++;
+                
+                const scoreRatio = Math.min(1.0, userRank / reqRank);
+                totalScore += scoreRatio;
+
+                return {
+                    ...req,
+                    skillName: skill ? skill.name : 'Unknown',
+                    userLevel,
+                    isMet,
+                    isGap: !isMet
+                };
+            });
+
+            const totalCount = reqs.length;
+            const coveragePct = totalCount > 0 ? Math.round((totalScore / totalCount) * 100) : 0;
+
+            return { requirements: evaluated, metCount, totalCount, coveragePct };
+        }
+
+        function updateGapSummary() {
+            const widget = document.getElementById('gap-summary-widget');
+            if (!currentRoleId) {
+                widget.classList.add('hidden');
+                return;
+            }
+            widget.classList.remove('hidden');
+            widget.classList.add('flex');
+
+            const analysis = calculateGapsForRole(currentRoleId);
+            document.getElementById('gap-skills-met').textContent = `${analysis.metCount} / ${analysis.totalCount} Required Skills Met`;
+            document.getElementById('gap-coverage-pct').textContent = `${analysis.coveragePct}%`;
+            document.getElementById('gap-progress-bar').style.width = `${analysis.coveragePct}%`;
+
+            const iconEl = document.getElementById('gap-status-icon');
+            if (analysis.metCount === analysis.totalCount && analysis.totalCount > 0) {
+                iconEl.innerHTML = '<i class="ph ph-check-circle text-emerald-400"></i>';
+            } else {
+                iconEl.innerHTML = '<i class="ph ph-warning-circle text-amber-400"></i>';
+            }
+        }
+
+        // Graph Data Construction
+        function getGraphData() {
+            // Include roles as document nodes and skills as circle nodes
+            const nodes = [];
+            const links = [];
+
+            // Add Roles
+            db.roles.forEach(role => {
+                if (currentDomainFilter === 'ALL' || role.domain === currentDomainFilter) {
+                    nodes.push({
+                        id: role.id,
+                        name: role.name,
+                        domain: role.domain,
+                        type: 'role',
+                        val: 10,
+                        desc: role.description
+                    });
+                }
+            });
+
+            // Add Skills
+            db.skills.forEach(skill => {
+                if (currentDomainFilter === 'ALL' || skill.domain === currentDomainFilter) {
+                    nodes.push({
+                        id: skill.id,
+                        name: skill.name,
+                        domain: skill.domain,
+                        type: 'skill',
+                        val: 5,
+                        level: skill.level,
+                        notes: skill.notes
+                    });
+                }
+            });
+
+            const nodeIds = new Set(nodes.map(n => n.id));
+
+            // Add Role Requirements as links
+            db.role_requirements.forEach(req => {
+                if (nodeIds.has(req.role_id) && nodeIds.has(req.skill_id)) {
+                    links.push({
+                        source: req.role_id,
+                        target: req.skill_id,
+                        type: 'requirement',
+                        required_level: req.required_level
+                    });
+                }
+            });
+
+            // Add related skill links (e.g. sharing domain or common usage)
+            db.skills.forEach((s1, i) => {
+                db.skills.forEach((s2, j) => {
+                    if (i < j && s1.domain === s2.domain && nodeIds.has(s1.id) && nodeIds.has(s2.id)) {
+                        links.push({
+                            source: s1.id,
+                            target: s2.id,
+                            type: 'similarity'
+                        });
+                    }
+                });
+            });
+
+            return { nodes, links };
+        }
+
+        function hexToRgbA(hex, alpha) {
+            let c;
+            if(/^#([A-Fa-f0-9]{3}){1,2}$/.test(hex)){
+                c = hex.substring(1).split('');
+                if(c.length == 3) c = [c[0], c[0], c[1], c[1], c[2], c[2]];
+                c = '0x' + c.join('');
+                return 'rgba(' + [(c>>16)&255, (c>>8)&255, c&255].join(',') + ',' + alpha + ')';
+            }
+            return `rgba(255,255,255,${alpha})`;
+        }
+
+        function initGraph() {
+            const container = document.getElementById('graph-container');
+            const data = getGraphData();
+
+            graphInstance = ForceGraph()(container)
+                .graphData(data)
+                .backgroundColor('#0b0b0e')
+                .nodeId('id')
+                .nodeVal('val')
+                .nodeCanvasObject((node, ctx, globalScale) => {
+                    const isRole = node.type === 'role';
+                    const domainColor = DOMAINS[node.domain] || '#3b82f6';
+                    
+                    let isTargetRelated = false;
+                    let isGap = false;
+                    let reqLevel = null;
+
+                    if (currentRoleId && !isRole) {
+                        const req = db.role_requirements.find(r => r.role_id === currentRoleId && r.skill_id === node.id);
+                        if (req) {
+                            isTargetRelated = true;
+                            reqLevel = req.required_level;
+                            const userRank = LEVEL_RANKS[getSkillLevel(node.id)] || 1;
+                            const reqRank = LEVEL_RANKS[reqLevel] || 1;
+                            if (userRank < reqRank) {
+                                isGap = true;
+                            }
+                        }
+                    }
+
+                    const isHighlighted = highlightedNode === node || connectedNodeIds.has(node.id) || (isRole && node.id === currentRoleId);
+                    const opacity = (highlightedNode && !isHighlighted && !isTargetRelated) ? 0.25 : (isGap ? 0.6 : 1.0);
+
+                    ctx.save();
+                    ctx.globalAlpha = opacity;
+
+                    if (isRole) {
+                        // Draw Role Document Card
+                        const width = node.val * 6.5;
+                        const height = node.val * 3;
+                        ctx.beginPath();
+                        if (ctx.roundRect) {
+                            ctx.roundRect(node.x - width/2, node.y - height/2, width, height, 8);
+                        } else {
+                            ctx.rect(node.x - width/2, node.y - height/2, width, height);
+                        }
+                        ctx.fillStyle = node.id === currentRoleId ? '#1d4ed8' : '#18181c';
+                        ctx.fill();
+                        ctx.lineWidth = (node.id === currentRoleId ? 2 : 1) / globalScale;
+                        ctx.strokeStyle = node.id === currentRoleId ? '#60a5fa' : 'rgba(255,255,255,0.2)';
+                        ctx.stroke();
+
+                        const fontSize = 12 / globalScale;
+                        ctx.font = `600 ${fontSize}px Inter, sans-serif`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillText(node.name, node.x, node.y);
+                    } else {
+                        // Draw Skill Node (Circle)
+                        const radius = node.val * 1.6;
+                        const level = getSkillLevel(node.id);
+                        
+                        ctx.beginPath();
+                        ctx.arc(node.x, node.y, radius, 0, 2 * Math.PI, false);
+
+                        if (level === 'learning') {
+                            ctx.fillStyle = 'rgba(0,0,0,0.4)';
+                            ctx.fill();
+                            ctx.lineWidth = 1.5 / globalScale;
+                            ctx.strokeStyle = domainColor;
+                            ctx.setLineDash([3, 3]);
+                            ctx.stroke();
+                            ctx.setLineDash([]);
+                        } else if (level === 'working') {
+                            ctx.fillStyle = hexToRgbA(domainColor, 0.45);
+                            ctx.fill();
+                            ctx.lineWidth = 1 / globalScale;
+                            ctx.strokeStyle = domainColor;
+                            ctx.stroke();
+                        } else if (level === 'strong') {
+                            ctx.fillStyle = domainColor;
+                            ctx.fill();
+                            ctx.lineWidth = 1 / globalScale;
+                            ctx.strokeStyle = '#ffffff';
+                            ctx.stroke();
+                        } else if (level === 'expert') {
+                            ctx.fillStyle = domainColor;
+                            ctx.fill();
+                            // Outer Ring Glow
+                            ctx.beginPath();
+                            ctx.arc(node.x, node.y, radius + 3.5 / globalScale, 0, 2 * Math.PI, false);
+                            ctx.lineWidth = 2 / globalScale;
+                            ctx.strokeStyle = '#38bdf8';
+                            ctx.stroke();
+
+                            ctx.lineWidth = 1 / globalScale;
+                            ctx.strokeStyle = '#ffffff';
+                            ctx.stroke();
+                        }
+
+                        // Gap Warning Dashed Ring
+                        if (isGap) {
+                            ctx.beginPath();
+                            ctx.arc(node.x, node.y, radius + 5 / globalScale, 0, 2 * Math.PI, false);
+                            ctx.lineWidth = 1.5 / globalScale;
+                            ctx.strokeStyle = '#f87171';
+                            ctx.setLineDash([2, 2]);
+                            ctx.stroke();
+                            ctx.setLineDash([]);
+                        }
+
+                        const fontSize = 11 / globalScale;
+                        ctx.font = `${isHighlighted ? '600' : '500'} ${fontSize}px Inter, sans-serif`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillStyle = isHighlighted ? '#ffffff' : 'rgba(255, 255, 255, 0.85)';
+                        ctx.fillText(node.name, node.x, node.y + radius + (fontSize * 1.3));
+                    }
+
+                    ctx.restore();
+                })
+                .linkColor(link => {
+                    if (link.type === 'requirement') return 'rgba(59, 130, 246, 0.4)';
+                    return 'rgba(255, 255, 255, 0.08)';
+                })
+                .linkWidth(link => link.type === 'requirement' ? 2 : 1)
+                .onNodeClick(node => {
+                    if (node.type === 'skill') {
+                        openSkillDrawer(node.id);
+                        graphInstance.centerAt(node.x, node.y, 500);
+                        graphInstance.zoom(1.8, 500);
+                    } else if (node.type === 'role') {
+                        onTargetRoleChange(node.id);
+                        document.getElementById('target-role-select').value = node.id;
+                        showToast(`Target role updated to: ${node.name}`);
+                    }
+                })
+                .onNodeHover(node => {
+                    highlightedNode = node || null;
+                    connectedNodeIds.clear();
+                    if (node) {
+                        data.links.forEach(l => {
+                            const sId = l.source.id || l.source;
+                            const tId = l.target.id || l.target;
+                            if (sId === node.id) connectedNodeIds.add(tId);
+                            if (tId === node.id) connectedNodeIds.add(sId);
+                        });
+                    }
+                });
+
+            graphInstance.d3Force('charge').strength(-100);
+            graphInstance.d3Force('link').distance(90);
+        }
+
+        function refreshGraphData() {
+            if (graphInstance) {
+                graphInstance.graphData(getGraphData());
+            }
+        }
+
+        function getSkillLevel(skillId) {
+            const sk = db.skills.find(s => s.id === skillId);
+            return sk ? sk.level : 'working';
+        }
+
+        function filterDomain(domain) {
+            currentDomainFilter = domain;
+            document.querySelectorAll('.fixed button').forEach(b => {
+                const attr = b.getAttribute('onclick');
+                if (attr && attr.includes('filterDomain')) {
+                    if (attr.includes(domain)) b.classList.add('active');
+                    else b.classList.remove('active');
+                }
+            });
+            refreshGraphData();
+        }
+
+        function resetGraphView() {
+            if (graphInstance) {
+                graphInstance.zoomToFit(600, 50);
+                showToast("Graph view reset.");
+            }
+        }
+
+        // Skill Manager Side Panel (Drawer)
+        function openSkillDrawer(skillId) {
+            selectedSkillId = skillId;
+            const skill = db.skills.find(s => s.id === skillId);
+            if (!skill) return;
+
+            document.getElementById('drawer-skill-name').textContent = skill.name;
+            document.getElementById('drawer-domain-badge').textContent = skill.domain;
+            document.getElementById('drawer-skill-level').value = skill.level;
+            document.getElementById('drawer-last-used').value = skill.last_used_date || '';
+            document.getElementById('drawer-notes').value = skill.notes || '';
+
+            // Domain Icon
+            const iconEl = document.getElementById('drawer-domain-icon');
+            const color = DOMAINS[skill.domain] || '#3b82f6';
+            iconEl.style.color = color;
+            iconEl.style.backgroundColor = hexToRgbA(color, 0.2);
+
+            // Check Gap against current target role
+            const gapBanner = document.getElementById('drawer-gap-banner');
+            const gapText = document.getElementById('drawer-gap-text');
+            if (currentRoleId) {
+                const req = db.role_requirements.find(r => r.role_id === currentRoleId && r.skill_id === skillId);
+                if (req) {
+                    const userRank = LEVEL_RANKS[skill.level] || 1;
+                    const reqRank = LEVEL_RANKS[req.required_level] || 1;
+                    if (userRank < reqRank) {
+                        gapBanner.classList.remove('hidden');
+                        gapText.textContent = `Gap: needs ${req.required_level}, you're at ${skill.level}.`;
+                    } else {
+                        gapBanner.classList.add('hidden');
+                    }
+                } else {
+                    gapBanner.classList.add('hidden');
+                }
+            } else {
+                gapBanner.classList.add('hidden');
+            }
+
+            renderDrawerEvidence(skillId);
+            renderDrawerPlans(skillId);
+
+            document.getElementById('skill-drawer').classList.add('open');
+        }
+
+        function closeSkillDrawer() {
+            document.getElementById('skill-drawer').classList.remove('open');
+            selectedSkillId = null;
+            refreshGraphData();
+        }
+
+        function updateSkillLevel(newLevel) {
+            if (!selectedSkillId) return;
+            const skill = db.skills.find(s => s.id === selectedSkillId);
+            if (skill) {
+                skill.level = newLevel;
+                saveDb();
+                updateGapSummary();
+                refreshGraphData();
+                openSkillDrawer(selectedSkillId); // refresh banner
+                showToast(`Updated proficiency level to ${newLevel}`);
+            }
+        }
+
+        function updateSkillLastUsed(val) {
+            if (!selectedSkillId) return;
+            const skill = db.skills.find(s => s.id === selectedSkillId);
+            if (skill) {
+                skill.last_used_date = val;
+                saveDb();
+                showToast("Last used date updated");
+            }
+        }
+
+        function updateSkillNotes(val) {
+            if (!selectedSkillId) return;
+            const skill = db.skills.find(s => s.id === selectedSkillId);
+            if (skill) {
+                skill.notes = val;
+                saveDb();
+                showToast("Skill notes saved");
+            }
+        }
+
+        function deleteCurrentSkill() {
+            if (!selectedSkillId) return;
+            if (!confirm("Are you sure you want to remove this skill and all associated evidence/plans?")) return;
+            
+            db.skills = db.skills.filter(s => s.id !== selectedSkillId);
+            db.role_requirements = db.role_requirements.filter(r => r.skill_id !== selectedSkillId);
+            db.skill_evidence = db.skill_evidence.filter(e => e.skill_id !== selectedSkillId);
+            db.skill_plans = db.skill_plans.filter(p => p.skill_id !== selectedSkillId);
+            saveDb();
+            closeSkillDrawer();
+            updateGapSummary();
+            refreshGraphData();
+            showToast("Skill removed successfully");
+        }
+
+        // Evidence Management
+        function renderDrawerEvidence(skillId) {
+            const list = document.getElementById('drawer-evidence-list');
+            const items = db.skill_evidence.filter(e => e.skill_id === skillId);
+
+            if (items.length === 0) {
+                list.innerHTML = '<p class="text-xs text-white/40 italic py-1">No evidence linked yet.</p>';
+                return;
+            }
+
+            list.innerHTML = items.map(ev => `
+                <div class="bg-white/[0.03] hover:bg-white/[0.05] border border-white/5 rounded-xl p-3 flex items-center justify-between transition-all">
+                    <div class="flex items-center space-x-2.5 overflow-hidden">
+                        <div class="text-blue-400 text-base"><i class="ph ph-file-text"></i></div>
+                        <div class="truncate">
+                            <a href="${ev.url_or_ref}" target="_blank" class="text-xs font-medium text-white hover:underline truncate block">${ev.title}</a>
+                            <span class="text-[10px] text-white/40 uppercase tracking-wider">${ev.type.replace('_', ' ')} • ${ev.date}</span>
+                        </div>
+                    </div>
+                    <button onclick="deleteEvidence('${ev.id}')" class="text-white/30 hover:text-red-400 p-1 rounded-lg"><i class="ph ph-trash text-sm"></i></button>
+                </div>
+            `).join('');
+        }
+
+        function deleteEvidence(evId) {
+            db.skill_evidence = db.skill_evidence.filter(e => e.id !== evId);
+            saveDb();
+            renderDrawerEvidence(selectedSkillId);
+            showToast("Evidence item removed");
+        }
+
+        // Skill Plans & Builder
+        function renderDrawerPlans(skillId) {
+            const list = document.getElementById('drawer-plans-list');
+            const plans = db.skill_plans.filter(p => p.skill_id === skillId);
+
+            if (plans.length === 0) {
+                list.innerHTML = '<p class="text-xs text-white/40 italic py-1">No action plans created yet.</p>';
+                return;
+            }
+
+            list.innerHTML = plans.map(plan => `
+                <div class="bg-white/[0.03] border border-white/5 rounded-xl p-3 flex items-start justify-between space-x-2">
+                    <div class="flex items-start space-x-2.5">
+                        <input type="checkbox" ${plan.status === 'done' ? 'checked' : ''} onchange="togglePlanStatus('${plan.id}', this.checked)" class="mt-0.5 rounded border-white/20 bg-black/40 text-blue-600 focus:ring-0 cursor-pointer">
+                        <div>
+                            <p class="text-xs font-medium text-white ${plan.status === 'done' ? 'line-through text-white/40' : ''}">${plan.title}</p>
+                            <div class="flex items-center gap-2 mt-1">
+                                <span class="text-[10px] px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 font-medium">${plan.step_type.replace('_', ' ')}</span>
+                                <span class="text-[10px] text-white/40"><i class="ph ph-calendar"></i> Due: ${plan.due_date}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="deletePlan('${plan.id}')" class="text-white/30 hover:text-red-400 p-1 rounded-lg"><i class="ph ph-trash text-sm"></i></button>
+                </div>
+            `).join('');
+        }
+
+        function togglePlanStatus(planId, isChecked) {
+            const plan = db.skill_plans.find(p => p.id === planId);
+            if (!plan) return;
+
+            plan.status = isChecked ? 'done' : 'todo';
+            saveDb();
+            renderDrawerPlans(selectedSkillId);
+            updateHubBadge();
+
+            if (isChecked) {
+                // Prompt user to upgrade skill level
+                pendingPlanForUpgrade = plan;
+                const skill = db.skills.find(s => s.id === plan.skill_id);
+                if (skill) {
+                    document.getElementById('upgrade-prompt-text').textContent = `Step completed! Would you like to upgrade your skill level for ${skill.name}?`;
+                    document.getElementById('upgrade-target-level').value = skill.level;
+                    openModal('modal-upgrade-level');
+                }
+            }
+        }
+
+        function confirmSkillUpgrade(shouldUpgrade) {
+            if (shouldUpgrade && pendingPlanForUpgrade) {
+                const targetLvl = document.getElementById('upgrade-target-level').value;
+                const skill = db.skills.find(s => s.id === pendingPlanForUpgrade.skill_id);
+                if (skill) {
+                    skill.level = targetLvl;
+                    saveDb();
+                    if (selectedSkillId === skill.id) {
+                        document.getElementById('drawer-skill-level').value = targetLvl;
+                    }
+                    updateGapSummary();
+                    refreshGraphData();
+                    showToast(`Skill level upgraded to ${targetLvl}!`);
+                }
+            }
+            pendingPlanForUpgrade = null;
+            closeModal('modal-upgrade-level');
+        }
+
+        function deletePlan(planId) {
+            db.skill_plans = db.skill_plans.filter(p => p.id !== planId);
+            saveDb();
+            renderDrawerPlans(selectedSkillId);
+            updateHubBadge();
+            showToast("Plan step removed");
+        }
+
+        // Hub (Top 3 Open Plans)
+        function updateHubBadge() {
+            const openPlans = db.skill_plans.filter(p => p.status !== 'done');
+            document.getElementById('hub-badge').textContent = `${openPlans.length} open`;
+        }
+
+        function openHubModal() {
+            const container = document.getElementById('hub-plans-container');
+            const openPlans = db.skill_plans
+                .filter(p => p.status !== 'done')
+                .sort((a, b) => new Date(a.due_date) - new Date(b.due_date))
+                .slice(0, 3);
+
+            if (openPlans.length === 0) {
+                container.innerHTML = '<p class="text-xs text-white/40 italic py-3 text-center">No open action plan steps right now. Great job!</p>';
+            } else {
+                container.innerHTML = openPlans.map(plan => {
+                    const skill = db.skills.find(s => s.id === plan.skill_id);
+                    return `
+                        <div class="bg-white/[0.03] border border-white/5 rounded-xl p-3.5 flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <input type="checkbox" onchange="toggleHubPlan('${plan.id}', this.checked)" class="rounded border-white/20 bg-black/40 text-blue-600 focus:ring-0 cursor-pointer">
+                                <div>
+                                    <div class="text-xs font-semibold text-white">${plan.title}</div>
+                                    <div class="flex items-center gap-2 mt-1">
+                                        <span class="text-[10px] text-blue-400 font-medium">${skill ? skill.name : 'Skill'}</span>
+                                        <span class="text-[10px] text-white/45">• Due: ${plan.due_date}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <span class="text-[10px] px-2 py-1 rounded-md bg-amber-500/10 text-amber-400 font-medium">${plan.step_type.replace('_', ' ')}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+            openModal('modal-hub');
+        }
+
+        function toggleHubPlan(planId, isChecked) {
+            const plan = db.skill_plans.find(p => p.id === planId);
+            if (!plan) return;
+            plan.status = isChecked ? 'done' : 'todo';
+            saveDb();
+            updateHubBadge();
+            closeHubModal();
+            if (selectedSkillId === plan.skill_id) {
+                renderDrawerPlans(selectedSkillId);
+            }
+            showToast("Plan marked as completed");
+        }
+
+        // Modal Controls
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.add('open');
+        }
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('open');
+        }
+
+        function openAddSkillModal() { openModal('modal-add-skill'); }
+        function closeAddSkillModal() { closeModal('modal-add-skill'); }
+
+        function openAddEvidenceModal() {
+            document.getElementById('new-ev-date').valueAsDate = new Date();
+            openModal('modal-add-evidence');
+        }
+        function closeAddEvidenceModal() { closeModal('modal-add-evidence'); }
+
+        function openAddPlanModal() {
+            document.getElementById('new-plan-duedate').valueAsDate = new Date(Date.now() + 7*24*60*60*1000);
+            openModal('modal-add-plan');
+        }
+        function closeAddPlanModal() { closeModal('modal-add-plan'); }
+
+        function openHubModalBox() { openModal('modal-hub'); }
+        function closeHubModal() { closeModal('modal-hub'); }
+
+        function openRoleManagerModal() {
+            renderRolesList();
+            openModal('modal-roles');
+        }
+        function closeRoleManagerModal() { closeModal('modal-roles'); }
+
+        // Form Submit Handlers
+        function handleAddSkillSubmit(e) {
+            e.preventDefault();
+            const name = document.getElementById('new-skill-name').value.trim();
+            const domain = document.getElementById('new-skill-domain').value;
+            const level = document.getElementById('new-skill-level').value;
+            const notes = document.getElementById('new-skill-notes').value.trim();
+
+            const newId = 'sk_' + Math.random().toString(36).substring(2, 9);
+            db.skills.push({ id: newId, name, domain, level, last_used_date: new Date().toISOString().split('T')[0], notes });
+            saveDb();
+            closeAddSkillModal();
+            refreshGraphData();
+            updateGapSummary();
+            showToast(`Skill "${name}" added successfully`);
+            e.target.reset();
+        }
+
+        function handleAddEvidenceSubmit(e) {
+            e.preventDefault();
+            if (!selectedSkillId) return;
+
+            const type = document.getElementById('new-ev-type').value;
+            const title = document.getElementById('new-ev-title').value.trim();
+            const url_or_ref = document.getElementById('new-ev-ref').value.trim();
+            const date = document.getElementById('new-ev-date').value;
+
+            const newId = 'ev_' + Math.random().toString(36).substring(2, 9);
+            db.skill_evidence.push({ id: newId, skill_id: selectedSkillId, type, title, url_or_ref, date });
+            saveDb();
+            closeAddEvidenceModal();
+            renderDrawerEvidence(selectedSkillId);
+            showToast("Evidence added successfully");
+            e.target.reset();
+        }
+
+        function handleAddPlanSubmit(e) {
+            e.preventDefault();
+            if (!selectedSkillId) return;
+
+            const step_type = document.getElementById('new-plan-type').value;
+            const title = document.getElementById('new-plan-title').value.trim();
+            const due_date = document.getElementById('new-plan-duedate').value;
+
+            const newId = 'plan_' + Math.random().toString(36).substring(2, 9);
+            db.skill_plans.push({ id: newId, skill_id: selectedSkillId, step_type, title, status: 'todo', due_date });
+            saveDb();
+            closeAddPlanModal();
+            renderDrawerPlans(selectedSkillId);
+            updateHubBadge();
+            showToast("Action plan step created");
+            e.target.reset();
+        }
+
+        function renderRolesList() {
+            const container = document.getElementById('roles-list-container');
+            if (db.roles.length === 0) {
+                container.innerHTML = '<p class="text-xs text-white/40 italic">No roles configured.</p>';
+                return;
+            }
+
+            container.innerHTML = db.roles.map(role => `
+                <div class="bg-white/[0.03] border border-white/5 rounded-xl p-3.5 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs font-semibold text-white">${role.name}</div>
+                        <span class="text-[10px] text-blue-400 uppercase tracking-wider">${role.domain}</span>
+                        <p class="text-[11px] text-white/60 mt-0.5">${role.description}</p>
+                    </div>
+                    <button onclick="deleteRole('${role.id}')" class="text-white/30 hover:text-red-400 p-1.5 rounded-lg"><i class="ph ph-trash text-base"></i></button>
+                </div>
+            `).join('');
+        }
+
+        function handleAddNewRoleSubmit(e) {
+            e.preventDefault();
+            const name = document.getElementById('new-role-name').value.trim();
+            const domain = document.getElementById('new-role-domain').value;
+            const description = document.getElementById('new-role-desc').value.trim();
+
+            const newId = 'role_' + Math.random().toString(36).substring(2, 9);
+            db.roles.push({ id: newId, name, domain, description });
+            
+            // Add default requirements for demo
+            db.skills.slice(0, 3).forEach(sk => {
+                db.role_requirements.push({ role_id: newId, skill_id: sk.id, required_level: 'strong' });
+            });
+
+            saveDb();
+            initRoleSelector();
+            renderRolesList();
+            refreshGraphData();
+            updateGapSummary();
+            showToast(`Role "${name}" created`);
+            e.target.reset();
+        }
+
+        function deleteRole(roleId) {
+            db.roles = db.roles.filter(r => r.id !== roleId);
+            db.role_requirements = db.role_requirements.filter(rr => rr.role_id !== roleId);
+            saveDb();
+            initRoleSelector();
+            renderRolesList();
+            refreshGraphData();
+            updateGapSummary();
+            showToast("Role deleted");
+        }
+
+        // Toast Notification Helper
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 3000);
+        }
+
+        // Window resize
+        window.addEventListener('resize', () => {
+            if (graphInstance) {
+                graphInstance.width(window.innerWidth);
+                graphInstance.height(window.innerHeight);
+            }
+        });
+    </script>
+</body>
+</html>

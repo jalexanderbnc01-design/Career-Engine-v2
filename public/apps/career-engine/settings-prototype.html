@@ -1,0 +1,996 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings Prototype</title>
+<style>
+/* Settings prototype: registry-driven sections, validation, dirty state, reset, export without secrets.
+   The API setup section applies right away (it talks to the server), so it sits outside the save bar. */
+:root {
+  color-scheme: dark;
+  --bg: #0b0b0c; --panel: #141415; --panel-2: #1b1b1d; --line: #27272a;
+  --ink: #f3f3f4; --ink-2: #a8a8af; --ink-3: #81818a;
+  --accent: #3fa2f2; --good: #5dd3a6; --warn: #f2b84b; --bad: #ff7b6e;
+  --font: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--font); padding: 20px 16px 60px; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+.wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 16px; }
+header.top { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+header.top h1 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
+.sub { color: var(--ink-3); font-size: 13px; }
+.status { font-size: 12.5px; color: var(--ink-3); display: flex; gap: 8px; align-items: center; }
+.status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); }
+.status.ok::before { background: var(--good); }
+.status.dirty::before { background: var(--warn); }
+.status.err::before { background: var(--bad); }
+
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.search { flex: 1 1 240px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; height: 38px; padding: 0 12px; }
+.btn { height: 36px; border: 0; border-radius: 10px; background: var(--ink); color: #0b0b0c; font-weight: 600; padding: 0 14px; }
+.btn.ghost { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); font-weight: 500; }
+.btn.small { height: 34px; padding: 0 12px; font-size: 13px; }
+.btn:disabled { opacity: 0.45; }
+
+.layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
+nav.sections { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px; display: grid; gap: 2px; position: sticky; top: 12px; }
+nav.sections button { text-align: left; background: none; border: 0; padding: 8px 10px; border-radius: 8px; color: var(--ink-2); font-size: 13.5px; }
+nav.sections button[aria-current="true"] { background: var(--panel-2); color: var(--ink); }
+
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.card > header { padding: 16px 18px; border-bottom: 1px solid var(--line); }
+.card > header h2 { margin: 0; font-size: 16px; }
+.card > header p { margin: 4px 0 0; color: var(--ink-3); font-size: 13px; }
+.setting { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 300px); gap: 14px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.setting:last-child { border-bottom: 0; }
+@media (max-width: 640px) { .setting { grid-template-columns: 1fr; } }
+.setting.dirty { background: rgba(242, 184, 75, 0.05); }
+.label { font-weight: 600; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.help { color: var(--ink-3); font-size: 12.5px; margin-top: 2px; }
+.badge { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: var(--panel-2); color: var(--ink-3); }
+.control { display: grid; gap: 6px; }
+.control input, .control select {
+  width: 100%; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; height: 38px; padding: 0 10px;
+}
+.control input[type="checkbox"] { width: 42px; height: 24px; accent-color: var(--accent); justify-self: start; }
+.control .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.err-text { color: var(--bad); font-size: 12.5px; }
+.reset { background: none; border: 0; color: var(--ink-3); font-size: 12.5px; padding: 0; }
+.reset:hover { color: var(--accent); }
+.empty { padding: 24px; color: var(--ink-3); text-align: center; }
+.foot { color: var(--ink-3); font-size: 12px; }
+
+/* Providers */
+.prov-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 60; }
+.prov-modal { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; width: 100%; max-width: 460px; max-height: 90vh; overflow: auto; }
+.prov-modal h3 { margin: 0 0 4px; font-size: 15px; }
+.prov-modal label { display: grid; gap: 4px; font-size: 12.5px; color: var(--ink-2); margin-top: 10px; }
+.prov-modal label.capline { display: flex; align-items: center; gap: 8px; }
+.prov-modal label input:not([type="checkbox"]) { width: 100%; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; height: 36px; padding: 0 10px; color: var(--ink); }
+.prov-modal label select { width: 100%; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; height: 36px; padding: 0 8px; }
+li.good { color: var(--good); }
+li.bad { color: var(--bad); }
+li.warn { color: var(--warn); }
+
+/* API setup */
+.api-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 330px); gap: 14px; align-items: start; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.api-row:last-child { border-bottom: 0; }
+@media (max-width: 640px) { .api-row { grid-template-columns: 1fr; } }
+.api-ctrl { display: grid; gap: 8px; min-width: 0; }
+.api-ctrl form { display: flex; gap: 8px; }
+.api-ctrl input[type="password"], .api-ctrl input[type="number"] {
+  min-width: 0; flex: 1; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; height: 34px; padding: 0 10px;
+}
+.api-ctrl .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.capline { display: flex; gap: 8px; align-items: center; color: var(--ink-2); font-size: 12.5px; flex-wrap: wrap; }
+.capline input { width: 110px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; height: 34px; padding: 0 10px; }
+.pill { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-3); }
+.pill.good { color: var(--good); border-color: rgba(93, 211, 166, 0.35); }
+.pill.warn { color: var(--warn); border-color: rgba(242, 184, 75, 0.35); }
+.pill.bad { color: var(--bad); border-color: rgba(255, 123, 110, 0.35); }
+.pill.info { color: var(--accent); border-color: rgba(63, 162, 242, 0.35); }
+.api-note { font-size: 12.5px; color: var(--ink-2); margin-top: 6px; }
+.api-group { padding: 10px 18px; font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); background: var(--panel-2); border-bottom: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Settings</h1>
+      <div class="sub">Changes save to your account. Keys are write-only and are never shown here.</div>
+    </div>
+    <div class="status" id="status">Loaded</div>
+  </header>
+
+  <div class="bar">
+    <input class="search" id="search" type="search" placeholder="Search settings" aria-label="Search settings">
+    <button class="btn ghost" id="exportBtn" type="button">Export</button>
+    <button class="btn ghost" id="discardBtn" type="button" disabled>Discard changes</button>
+    <button class="btn" id="saveBtn" type="button" disabled>Save changes</button>
+  </div>
+
+  <div class="layout">
+    <nav class="sections" id="nav" aria-label="Settings sections"></nav>
+    <main id="content" style="display:grid;gap:14px;min-width:0"></main>
+  </div>
+  <p class="foot">Prototype. Settings save to this browser only. The real version stores them in Firestore under users/{uid}/settings, with the version check and server validation described in the plan. API keys are sent to the server and never kept in this page.</p>
+</div>
+
+<script>
+(function () {
+  var KEY = "settings-prototype-v1";
+  var APIS_KEY = "settings-prototype-apis-v1";
+
+  // Registry: one definition per setting. Scope tells where the value lives.
+  var REGISTRY = [
+    { id: "ai", title: "AI providers", desc: "Which models Slate AI can use and where local models live.", items: [
+      { key: "ai.gemini.enabled", label: "Gemini", type: "boolean", def: true, scope: "user", help: "Use Gemini for chat and analysis." },
+      { key: "ai.openrouter.enabled", label: "OpenRouter", type: "boolean", def: true, scope: "user", help: "Use OpenRouter models." },
+      { key: "ai.ollama.baseUrl", label: "Ollama base URL", type: "url", def: "http://127.0.0.1:11434", allowPrivateHosts: true, scope: "user", help: "Local models. Private addresses are allowed for this provider only." },
+      { key: "ai.lmstudio.baseUrl", label: "LM Studio base URL", type: "url", def: "http://127.0.0.1:1234", allowPrivateHosts: true, scope: "user", help: "Local server. Private addresses are allowed for this provider only." },
+      { key: "ai.model.default", label: "Default model", type: "select", def: "gemini", options: ["gemini", "openrouter-free", "ollama", "lmstudio"], scope: "user", help: "Used when a feature doesn't pick a model." }
+    ]},
+    { id: "jobs", title: "Job search", desc: "Defaults for live searches and the job feed.", items: [
+      { key: "jobs.location", label: "Home location", type: "text", def: "Columbus, OH", maxLength: 120, scope: "user", help: "Used for local results." },
+      { key: "jobs.remoteOnly", label: "Remote only", type: "boolean", def: false, scope: "user", help: "Hide onsite and hybrid roles." },
+      { key: "jobs.minPay", label: "Minimum pay (thousands per year)", type: "number", def: 0, min: 0, max: 500, scope: "user", help: "Roles below this are hidden." },
+      { key: "jobs.lanes", label: "Default lane", type: "select", def: "all", options: ["all", "Lane A", "Lane B", "Lane C", "Lane D"], scope: "user", help: "Lane shown when the feed opens." }
+    ]},
+    { id: "apis", title: "API setup", desc: "Connect the outside services Slate uses.", items: [] },
+    { id: "providers", title: "Providers", desc: "AI models, job sources, maps, integrations, and platform services in one list, with connection tests and swap support.", items: [] },
+    { id: "ui", title: "Appearance", desc: "How the workspace looks on this account.", items: [
+      { key: "ui.density", label: "Density", type: "select", def: "comfortable", options: ["comfortable", "compact"], scope: "user", help: "Spacing in lists and cards." },
+      { key: "ui.showExamples", label: "Show example data", type: "boolean", def: true, scope: "user", help: "Show starter jobs marked as examples." }
+    ]}
+  ];
+
+  // The services. needsKey false means no secret is involved (local servers and public feeds).
+  var APIS = [
+    { id: "gemini", name: "Gemini", group: "AI", needsKey: true, cap: true, help: "Google AI Studio key for chat and analysis." },
+    { id: "openrouter", name: "OpenRouter", group: "AI", needsKey: true, cap: true, help: "Routes to many hosted models. Set a monthly cap." },
+    { id: "dashscope", name: "DashScope", group: "AI", needsKey: true, cap: true, help: "Qwen models from Alibaba Cloud." },
+    { id: "anthropic", name: "Anthropic", group: "AI", needsKey: true, cap: true, help: "Claude models through the API." },
+    { id: "azure", name: "Azure OpenAI", group: "AI", needsKey: true, cap: true, help: "Your own Azure OpenAI deployment." },
+    { id: "ollama", name: "Ollama", group: "Local AI", needsKey: false, help: "Runs on your machine. Base URL is under AI providers." },
+    { id: "lmstudio", name: "LM Studio", group: "Local AI", needsKey: false, help: "Local server. Base URL is under AI providers." },
+    { id: "jsearch", name: "JSearch", group: "Job sources", needsKey: true, help: "RapidAPI key. Saved keys feed the live search automatically (env key wins if both exist)." },
+    { id: "adzuna", name: "Adzuna", group: "Job sources", needsKey: true, help: "Save both values in one line: appId:appKey." },
+    { id: "jooble", name: "Jooble", group: "Job sources", needsKey: true, help: "Free key from jooble.org/api/about." },
+    { id: "usajobs", name: "USAJOBS", group: "Job sources", needsKey: true, help: "Save key and email in one line: key:you@example.com." },
+    { id: "remotive", name: "Remotive", group: "Job sources", needsKey: false, help: "Public remote-jobs feed. No key needed." },
+    { id: "jobicy", name: "Jobicy", group: "Job sources", needsKey: false, help: "Public remote-jobs feed. No key needed." },
+    { id: "himalayas", name: "Himalayas", group: "Job sources", needsKey: false, help: "Public remote-jobs feed. No key needed." },
+    { id: "arbeitnow", name: "Arbeitnow", group: "Job sources", needsKey: false, help: "Public job feed. No key needed." },
+    { id: "boards", name: "Greenhouse, Lever, Ashby boards", group: "Job sources", needsKey: false, help: "Public company job boards. No key needed." },
+    { id: "notion", name: "Notion", group: "Workspace", needsKey: true, help: "Integration token for pages and databases." },
+    { id: "clay", name: "Clay", group: "Workspace", needsKey: true, help: "Webhook secret for lead enrichment." },
+    { id: "gmaps", name: "Google Maps Platform", group: "Workspace", needsKey: true, help: "Places and distance lookups." },
+    { id: "github", name: "GitHub", group: "Workspace", needsKey: true, help: "Personal access token, staged for the upcoming GitHub sync. It is stored write-only and is not used to contact GitHub until the integration phase ships." }
+  ];
+
+  // Flat map for quick lookup and the saved values
+  var ALL = {};
+  REGISTRY.forEach(function (sec) { sec.items.forEach(function (it) { ALL[it.key] = it; it.sectionId = sec.id; }); });
+
+  var saved = {};
+  var draft = {};
+  var version = 1;
+  var active = "ai";
+  var query = "";
+  var apiMeta = {};   // id -> { configured, lastTested, status, testing, cap, source }  (never a key)
+  var apiNote = {};   // id -> short message shown under the row
+  var authToken = null; // handed over by the parent window; required for real key actions
+
+  window.addEventListener("message", function (e) {
+    if (e.data && e.data.type === "career-engine:settings-auth" && e.data.token) {
+      authToken = e.data.token;
+      syncFromServer();
+    }
+  });
+
+  function apiFetch(path, method, body) {
+    if (!authToken) return Promise.reject(new Error("Sign in to Career Engine first, then reopen Settings."));
+    return fetch(path, {
+      method: method,
+      headers: Object.assign({ "Content-Type": "application/json" }, { "Authorization": "Bearer " + authToken }),
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok) throw new Error(data.error || "Request failed (" + res.status + ")");
+        return data;
+      });
+    });
+  }
+
+  function syncFromServer() {
+    apiFetch("/api/settings/keys", "GET").then(function (data) {
+      var services = data.services || {};
+      APIS.forEach(function (a) {
+        if (!a.needsKey || !services[a.id]) return;
+        var s = services[a.id];
+        setMeta(a.id, {
+          configured: s.configured,
+          status: "",
+          lastTested: null,
+          source: s.source
+        });
+      });
+      render();
+    }).catch(function (e) {
+      apiNote["_server"] = e.message;
+      render();
+    });
+  }
+
+  function load() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (raw && raw.values) { saved = raw.values; version = raw.version || 1; }
+    } catch (e) {}
+    Object.keys(ALL).forEach(function (k) {
+      if (!(k in saved)) saved[k] = ALL[k].def;
+    });
+    draft = JSON.parse(JSON.stringify(saved));
+  }
+
+  function persist() {
+    try { localStorage.setItem(KEY, JSON.stringify({ values: saved, version: version })); return true; }
+    catch (e) { return false; }
+  }
+
+  function loadApis() {
+    try { apiMeta = JSON.parse(localStorage.getItem(APIS_KEY) || "{}") || {}; } catch (e) { apiMeta = {}; }
+  }
+  function saveApis() {
+    try { localStorage.setItem(APIS_KEY, JSON.stringify(apiMeta)); return true; } catch (e) { return false; }
+  }
+  function metaFor(id) {
+    return apiMeta[id] || { configured: false, lastTested: null, status: "", testing: false, cap: null };
+  }
+  function setMeta(id, patch) {
+    apiMeta[id] = Object.assign({}, metaFor(id), patch);
+    saveApis();
+  }
+  function findApi(id) {
+    for (var i = 0; i < APIS.length; i++) if (APIS[i].id === id) return APIS[i];
+    return null;
+  }
+
+  // Validation mirrors the server rules: bounded numbers, https or allowed-private URLs, text limits.
+  function validate(item, value) {
+    if (item.type === "number") {
+      if (typeof value !== "number" || isNaN(value)) return "Enter a number.";
+      if (value < item.min || value > item.max) return "Must be between " + item.min + " and " + item.max + ".";
+    }
+    if (item.type === "text" && item.maxLength && String(value).length > item.maxLength) return "Keep it under " + item.maxLength + " characters.";
+    if (item.type === "url") {
+      var u;
+      try { u = new URL(value); } catch (e) { return "Enter a full URL, such as https://example.com."; }
+      var priv = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(u.hostname);
+      if (priv && !item.allowPrivateHosts) return "Private addresses aren't allowed for this setting.";
+      if (u.protocol !== "https:" && !(priv && u.protocol === "http:")) return "Use https, or http for a local address.";
+    }
+    return "";
+  }
+
+  function dirtyKeys() {
+    return Object.keys(ALL).filter(function (k) {
+      return JSON.stringify(draft[k]) !== JSON.stringify(saved[k]);
+    });
+  }
+
+  function errorsNow() {
+    var errs = {};
+    Object.keys(ALL).forEach(function (k) {
+      var e = validate(ALL[k], draft[k]);
+      if (e) errs[k] = e;
+    });
+    return errs;
+  }
+
+  function setStatus(text, cls) {
+    var el = document.getElementById("status");
+    el.textContent = text;
+    el.className = "status " + (cls || "");
+  }
+
+  function refreshBar() {
+    var d = dirtyKeys(), errs = errorsNow(), hasErr = Object.keys(errs).length > 0;
+    document.getElementById("saveBtn").disabled = !d.length || hasErr;
+    document.getElementById("discardBtn").disabled = !d.length;
+    if (hasErr) setStatus("Fix " + Object.keys(errs).length + " field(s) to save", "err");
+    else if (d.length) setStatus(d.length + " unsaved change(s)", "dirty");
+    else setStatus("All changes saved (v" + version + ")", "ok");
+  }
+
+  function control(item) {
+    var v = draft[item.key];
+    var id = "f_" + item.key.replace(/\./g, "_");
+    if (item.type === "boolean") {
+      return '<input type="checkbox" id="' + id + '" data-k="' + item.key + '"' + (v ? " checked" : "") + ' aria-label="' + item.label + '">';
+    }
+    if (item.type === "select") {
+      return '<select id="' + id + '" data-k="' + item.key + '" aria-label="' + item.label + '">' +
+        item.options.map(function (o) { return '<option value="' + o + '"' + (o === v ? " selected" : "") + ">" + o + "</option>"; }).join("") + "</select>";
+    }
+    if (item.type === "number") {
+      return '<input type="number" id="' + id + '" data-k="' + item.key + '" min="' + item.min + '" max="' + item.max + '" value="' + v + '" aria-label="' + item.label + '">';
+    }
+    return '<input type="' + (item.type === "url" ? "url" : "text") + '" id="' + id + '" data-k="' + item.key + '" value="' + String(v).replace(/"/g, "&quot;") + '" aria-label="' + item.label + '">';
+  }
+
+  // ---- Providers (Provider Manager) ----
+  // Provider records live per-user in Firestore (users/{uid}/providers).
+  // Key VALUES are write-only: sent to the server, never returned, never shown.
+  var PROV_TYPE_LABELS = { ai: "AI model", jobs: "Job source", maps: "Maps", integration: "Integration", platform: "Platform" };
+  var PROV_CAP_DEFS = {
+    "analysis": "Job analysis",
+    "resume.gen": "Resume generation",
+    "coverletter.gen": "Cover letter generation",
+    "checklist.gen": "Checklist generation",
+    "pitch.gen": "Pitch generation",
+    "interview.gen": "Interview prep",
+    "jobs.search": "Live job search",
+    "jobs.ingest": "Lead ingestion",
+    "geocode.routes": "Maps and routes",
+    "notes.sync": "Notion sync",
+    "platform.database": "App database"
+  };
+  var PROV_AI_CAPS = ["analysis", "resume.gen", "coverletter.gen", "checklist.gen", "pitch.gen", "interview.gen"];
+  var PROV_CAP_MAP = {
+    "anthropic": PROV_AI_CAPS,
+    "gemini": PROV_AI_CAPS,
+    "openrouter": PROV_AI_CAPS,
+    "openai": PROV_AI_CAPS,
+    "azure-openai": PROV_AI_CAPS,
+    "dashscope": PROV_AI_CAPS,
+    "ollama": PROV_AI_CAPS,
+    "lm-studio": PROV_AI_CAPS,
+    "rapidapi": ["jobs.search"],
+    "adzuna": ["jobs.search"],
+    "jooble": ["jobs.search"],
+    "usajobs": ["jobs.search"],
+    "google-maps": ["geocode.routes"],
+    "notion": ["notes.sync"],
+    "clay": ["jobs.ingest"],
+    "firebase-admin": ["platform.database"]
+  };
+  var provState = {
+    providers: [], loaded: false, loading: false, error: "",
+    expanded: null, form: null, swap: null, notice: null,
+    swapTarget: "", swapConfirmed: false, saving: false, testingId: null
+  };
+
+  function esc(v) {
+    return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function findProv(id) {
+    for (var i = 0; i < provState.providers.length; i++) if (provState.providers[i].id === id) return provState.providers[i];
+    return null;
+  }
+  function provCapsOf(p) {
+    return (p.capabilityIds && p.capabilityIds.length) ? p.capabilityIds : (PROV_CAP_MAP[p.id] || []);
+  }
+  function provHealthy(p) {
+    return !!p.enabled && p.lastTestResult !== "fail" && p.keyStatus !== "placeholder";
+  }
+  function provCapState(capId) {
+    var suppliers = provState.providers.filter(function (p) {
+      return p.enabled && provCapsOf(p).indexOf(capId) !== -1;
+    });
+    for (var i = 0; i < suppliers.length; i++) if (provHealthy(suppliers[i])) return "healthy";
+    return "degraded";
+  }
+  function provRowCapHealth(p) {
+    var caps = provCapsOf(p);
+    if (!caps.length) return "degraded";
+    for (var i = 0; i < caps.length; i++) if (provCapState(caps[i]) !== "healthy") return "degraded";
+    return "healthy";
+  }
+  function updateProvLocal(np) {
+    for (var i = 0; i < provState.providers.length; i++) {
+      if (provState.providers[i].id === np.id) { provState.providers[i] = np; return; }
+    }
+    provState.providers.push(np);
+  }
+  function fmtTested(at) {
+    if (!at) return "Not tested";
+    var d = new Date(at);
+    return isNaN(d.getTime()) ? at : d.toLocaleString();
+  }
+
+  function loadProviders() {
+    if (provState.loading) return;
+    provState.loading = true; provState.error = ""; render();
+    apiFetch("/api/providers", "GET").then(function (data) {
+      provState.providers = data.providers || [];
+      provState.loaded = true; provState.loading = false;
+      render();
+    }).catch(function (e) {
+      provState.loading = false; provState.error = e.message; render();
+    });
+  }
+
+  function seedProviders() {
+    provState.notice = null;
+    apiFetch("/api/providers/seed", "POST").then(function (data) {
+      provState.providers = data.providers || [];
+      provState.loaded = true;
+      provState.notice = { text: "Defaults seeded." };
+      render();
+    }).catch(function (e) {
+      provState.notice = { text: "Seeding failed: " + e.message, bad: true };
+      render();
+    });
+  }
+
+  function testProv(p) {
+    provState.testingId = p.id; provState.notice = null; render();
+    apiFetch("/api/providers/" + p.id + "/test", "POST").then(function (data) {
+      provState.testingId = null;
+      var t = data.test || {};
+      provState.notice = {
+        text: p.name + ": " + (t.reason || (t.result === "pass" ? "Test passed." : "Test failed.")),
+        bad: t.result !== "pass"
+      };
+      if (data.provider) updateProvLocal(data.provider);
+      render();
+    }).catch(function (e) {
+      provState.testingId = null;
+      provState.notice = { text: e.message, bad: true };
+      render();
+    });
+  }
+
+  function provSwapImpact(from, toId) {
+    if (!toId) return null;
+    var to = findProv(toId);
+    var toCaps = to ? provCapsOf(to) : (PROV_CAP_MAP[toId] || []);
+    var fromCaps = provCapsOf(from);
+    var switches = [], noReplacement = [], degradedUntilVerified = [];
+    function otherSupplier(capId) {
+      for (var i = 0; i < provState.providers.length; i++) {
+        var p = provState.providers[i];
+        if (p.id !== from.id && p.enabled && provCapsOf(p).indexOf(capId) !== -1) return true;
+      }
+      return false;
+    }
+    fromCaps.forEach(function (capId) {
+      if (!to || toCaps.indexOf(capId) === -1) {
+        if (otherSupplier(capId)) degradedUntilVerified.push(capId);
+        else noReplacement.push(capId);
+      } else if (provHealthy(to)) {
+        switches.push(capId);
+      } else {
+        degradedUntilVerified.push(capId);
+      }
+    });
+    return { switches: switches, noReplacement: noReplacement, degradedUntilVerified: degradedUntilVerified };
+  }
+
+  function provImpactList(title, items, cls) {
+    var body = items.length
+      ? "<ul style=\"margin:4px 0 0 16px;font-size:12.5px\">" + items.map(function (cid) {
+          return '<li class="' + cls + '">' + esc(PROV_CAP_DEFS[cid] || cid) + "</li>";
+        }).join("") + "</ul>"
+      : '<div class="help" style="margin-left:4px">none</div>';
+    return '<div style="margin-top:8px"><div class="help" style="font-weight:600">' + esc(title) + "</div>" + body + "</div>";
+  }
+
+  function provAction(act, id) {
+    var p = id ? findProv(id) : null;
+    if (act === "reload") { loadProviders(); return; }
+    if (act === "seed") { seedProviders(); return; }
+    if (act === "add") {
+      provState.form = { id: null, origName: "", name: "", type: "ai", enabled: true, endpoint: "", dataLocation: "cloud", error: "" };
+      render(); return;
+    }
+    if (act === "cancelform") { provState.form = null; render(); return; }
+    if (act === "cancelswap") {
+      provState.swap = null; provState.swapTarget = ""; provState.swapConfirmed = false; render(); return;
+    }
+    if (act === "swap-review") { provState.swapConfirmed = true; render(); return; }
+    if (act === "swap-confirm") { confirmProvSwap(); return; }
+    if (act === "expand") { provState.expanded = provState.expanded === id ? null : id; render(); return; }
+    if (!p) return;
+    if (act === "test") { testProv(p); return; }
+    if (act === "edit") {
+      provState.form = { id: p.id, origName: p.name, name: p.name, type: p.type, enabled: p.enabled, endpoint: p.endpoint || "", dataLocation: p.dataLocation, error: "" };
+      render(); return;
+    }
+    if (act === "swap") {
+      provState.swap = { from: p }; provState.swapTarget = ""; provState.swapConfirmed = false; render(); return;
+    }
+    if (act === "delete") {
+      if (!window.confirm('Delete provider "' + p.name + '"? Its stored key is also removed.')) return;
+      apiFetch("/api/providers/" + p.id, "DELETE").then(function () {
+        provState.notice = { text: "Deleted " + p.name + "." };
+        loadProviders();
+      }).catch(function (e) {
+        provState.notice = { text: "Delete failed: " + e.message, bad: true }; render();
+      });
+      return;
+    }
+    if (act === "removekey") {
+      apiFetch("/api/providers/" + p.id + "/key", "DELETE").then(function () {
+        provState.notice = { text: "Key removed for " + p.name + "." };
+        loadProviders();
+      }).catch(function (e) {
+        provState.notice = { text: e.message, bad: true }; render();
+      });
+      return;
+    }
+  }
+
+  function saveProvForm(formEl) {
+    var base = provState.form;
+    var f = {
+      name: String(formEl.elements.pname.value || "").trim(),
+      type: formEl.elements.ptype.value,
+      dataLocation: formEl.elements.ploc.value,
+      endpoint: String(formEl.elements.pendpoint ? formEl.elements.pendpoint.value : "").trim(),
+      key: String(formEl.elements.pkey.value || "").trim(),
+      enabled: formEl.elements.penabled.checked
+    };
+    if (!f.name) { base.error = "Provider name is required."; render(); return; }
+    if (f.endpoint && f.dataLocation !== "local") { base.error = "Endpoint is only used for local providers."; render(); return; }
+    provState.saving = true; render();
+    var record = {
+      id: base.id || f.name.toLowerCase().replace(/[^a-z0-9_-]+/g, "-"),
+      name: f.name, type: f.type, enabled: f.enabled,
+      endpoint: f.dataLocation === "local" && f.endpoint ? f.endpoint : null,
+      dataLocation: f.dataLocation
+    };
+    apiFetch("/api/providers", "POST", record).then(function (data) {
+      var keyPart = f.key
+        ? apiFetch("/api/providers/" + data.provider.id + "/key", "POST", { key: f.key })
+        : Promise.resolve();
+      return keyPart.then(function () {
+        provState.saving = false; provState.form = null;
+        provState.notice = {
+          text: f.key
+            ? "Provider saved. Key stored server-side; the value is never shown again."
+            : "Provider saved."
+        };
+        loadProviders();
+      });
+    }).catch(function (e) {
+      provState.saving = false;
+      if (provState.form) provState.form.error = e.message;
+      render();
+    });
+  }
+
+  function confirmProvSwap() {
+    var from = provState.swap.from;
+    var target = findProv(provState.swapTarget);
+    if (!target) return;
+    var merged = provCapsOf(target).slice();
+    provCapsOf(from).forEach(function (cid) { if (merged.indexOf(cid) === -1) merged.push(cid); });
+    apiFetch("/api/providers", "POST", {
+      id: target.id, name: target.name, type: target.type, enabled: target.enabled,
+      endpoint: target.endpoint, dataLocation: target.dataLocation, capabilityIds: merged
+    }).then(function () {
+      return apiFetch("/api/providers", "POST", {
+        id: from.id, name: from.name, type: from.type, enabled: false,
+        endpoint: from.endpoint, dataLocation: from.dataLocation,
+        capabilityIds: from.capabilityIds || []
+      });
+    }).then(function () {
+      provState.swap = null; provState.swapTarget = ""; provState.swapConfirmed = false;
+      provState.notice = { text: "Swapped to " + target.name + ". Test it now to confirm the swapped capabilities." };
+      loadProviders();
+    }).catch(function (e) {
+      provState.notice = { text: "Swap failed: " + e.message, bad: true }; render();
+    });
+  }
+
+  function provKeyPill(p) {
+    if (p.keyStatus === "present") return '<span class="pill good">key present</span>';
+    if (p.keyStatus === "failed") return '<span class="pill bad">failed test</span>';
+    if (p.keyStatus === "placeholder") return '<span class="pill warn">placeholder, not configured</span>';
+    return '<span class="pill">key missing</span>';
+  }
+
+  function provRow(p) {
+    var caps = provCapsOf(p);
+    var expanded = provState.expanded === p.id;
+    var capHealth = provRowCapHealth(p);
+    var rowBusy = provState.testingId === p.id;
+    var lastLine =
+      p.lastTestResult === "pass" ? " — pass"
+      : p.lastTestResult === "fail" ? " — fail"
+      : " — not tested";
+    var left =
+      '<div class="label">' + esc(p.name) + ' <span class="badge">' + (PROV_TYPE_LABELS[p.type] || esc(p.type)) + "</span> " + provKeyPill(p) +
+      (p.enabled ? "" : ' <span class="pill warn">disabled — capabilities using this are degraded</span>') + "</div>" +
+      (p.dataLocation === "local" && p.endpoint ? '<div class="help">' + esc(p.endpoint) + " (local endpoint)</div>" : "") +
+      '<div class="help">' + (p.dataLocation === "local" ? "Local data" : "Cloud data") + " · Last tested " + esc(fmtTested(p.lastTestedAt)) + esc(lastLine) + "</div>" +
+      (p.lastTestResult === "fail" && p.lastTestReason ? '<div class="api-note">' + esc(p.lastTestReason) + "</div>" : "") +
+      (p.isPlaceholder ? '<div class="api-note">Placeholder, not configured.</div>' : "") +
+      '<div style="margin-top:6px"><button type="button" class="reset" data-prov-act="expand" data-id="' + esc(p.id) + '">' +
+        caps.length + " supplied (" + capHealth + ")</button></div>";
+    var ctrl =
+      '<div class="acts">' +
+      '<button class="btn ghost small" type="button" data-prov-act="test" data-id="' + esc(p.id) + '"' + (rowBusy ? " disabled" : "") + ">" + (rowBusy ? "Testing…" : "Test") + "</button>" +
+      '<button class="btn ghost small" type="button" data-prov-act="edit" data-id="' + esc(p.id) + '">Edit</button>' +
+      '<button class="btn ghost small" type="button" data-prov-act="swap" data-id="' + esc(p.id) + '">Swap</button>' +
+      '<button class="btn ghost small" type="button" data-prov-act="delete" data-id="' + esc(p.id) + '">Delete</button>' +
+      "</div>" +
+      '<label class="capline"><input type="checkbox" data-prov-toggle="' + esc(p.id) + '"' + (p.enabled ? " checked" : "") + ' aria-label="Enabled"> Enabled</label>';
+    var row = '<div class="api-row"><div>' + left + '</div><div class="api-ctrl">' + ctrl + "</div></div>";
+    if (expanded) {
+      var capHtml = caps.length
+        ? "<ul style=\"margin:6px 0 0 16px;font-size:12.5px\">" + caps.map(function (cid) {
+            var st = provCapState(cid);
+            return '<li><span class="' + (st === "healthy" ? "good" : "warn") + '">' + st + "</span> — " + esc(PROV_CAP_DEFS[cid] || cid) + "</li>";
+          }).join("") + "</ul>"
+        : '<div class="help">No capabilities recorded for this provider.</div>';
+      var keyAct = (p.hasKey || p.hasEnvKey)
+        ? '<div style="margin-top:8px"><button class="btn ghost small" type="button" data-prov-act="removekey" data-id="' + esc(p.id) + '">Remove stored key</button></div>'
+        : '<div class="help" style="margin-top:8px">No key stored. Use Edit to add one.</div>';
+      row += '<div class="api-row" style="background:var(--panel-2)"><div><div class="help" style="font-weight:600">Capabilities supplied by this provider</div>' +
+        capHtml + keyAct + '</div><div></div></div>';
+    }
+    return row;
+  }
+
+  function provFormHtml() {
+    var f = provState.form;
+    var isEdit = !!f.id;
+    var typeOptions = Object.keys(PROV_TYPE_LABELS).map(function (t) {
+      return '<option value="' + t + '"' + (f.type === t ? " selected" : "") + ">" + PROV_TYPE_LABELS[t] + "</option>";
+    }).join("");
+    return '<div class="prov-overlay"><div class="prov-modal">' +
+      "<h3>" + (isEdit ? "Edit provider: " + esc(f.origName || f.name) : "Add provider") + "</h3>" +
+      (f.error ? '<div class="err-text">' + esc(f.error) + "</div>" : "") +
+      '<form data-prov-form="1" autocomplete="off">' +
+      '<label>Name<input name="pname" value="' + esc(f.name) + '"></label>' +
+      '<label>Type<select name="ptype">' + typeOptions + "</select></label>" +
+      '<label>Data location<select name="ploc"><option value="cloud"' + (f.dataLocation === "cloud" ? " selected" : "") + ">cloud</option><option value=\"local\"" + (f.dataLocation === "local" ? " selected" : "") + ">local</option></select></label>" +
+      '<div data-prov-endpoint-row' + (f.dataLocation === "local" ? "" : " hidden") + '><label>Endpoint (local providers only)<input name="pendpoint" value="' + esc(f.endpoint || "") + '" placeholder="http://localhost:11434"></label></div>' +
+      "<label>" + (isEdit ? "Replace key (optional)" : "Key") + '<input type="password" name="pkey" placeholder="Paste key — sent to the server, then cleared"></label>' +
+      '<div class="help">Write-only. The value is stored server-side and never read back or displayed.</div>' +
+      '<label class="capline"><input type="checkbox" name="penabled"' + (f.enabled ? " checked" : "") + "> Enabled</label>" +
+      '<div class="acts" style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">' +
+      '<button class="btn ghost small" type="button" data-prov-act="cancelform">Cancel</button>' +
+      '<button class="btn small" type="submit"' + (provState.saving ? " disabled" : "") + ">" + (provState.saving ? "Saving…" : "Save provider") + "</button>" +
+      "</div></form></div></div>";
+  }
+
+  function provSwapHtml() {
+    var from = provState.swap.from;
+    var targets = provState.providers.filter(function (p) {
+      return p.type === from.type && p.id !== from.id;
+    });
+    var impact = provSwapImpact(from, provState.swapTarget);
+    var body;
+    if (!targets.length) {
+      body = '<div class="help" style="margin-top:10px">No replacement of this type exists yet. Add one first.</div>';
+    } else {
+      var options = '<option value="">— choose a replacement —</option>' + targets.map(function (p) {
+        return '<option value="' + esc(p.id) + '"' + (provState.swapTarget === p.id ? " selected" : "") + ">" + esc(p.name) + " (" + esc(p.keyStatus) + ")</option>";
+      }).join("");
+      var impactHtml = impact
+        ? '<div class="help" style="margin-top:8px;font-weight:600">Affected capabilities before confirming:</div>' +
+          provImpactList("Will switch to the replacement", impact.switches, "good") +
+          provImpactList("No replacement — these will have no supplier", impact.noReplacement, "bad") +
+          provImpactList("Degraded until the replacement is verified (test it)", impact.degradedUntilVerified, "warn")
+        : "";
+      body = '<label>Replacement (' + (PROV_TYPE_LABELS[from.type] || esc(from.type)) + ")</label>" +
+        '<select data-prov-swap-target="1">' + options + "</select>" + impactHtml;
+    }
+    return '<div class="prov-overlay"><div class="prov-modal">' +
+      "<h3>Swap provider: " + esc(from.name) + "</h3>" + body +
+      '<div class="acts" style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">' +
+      '<button class="btn ghost small" type="button" data-prov-act="cancelswap">Cancel</button>' +
+      '<button class="btn ghost small" type="button" data-prov-act="swap-review"' + (!provState.swapTarget || provState.swapConfirmed ? " disabled" : "") + ">" + (provState.swapConfirmed ? "Impact above" : "Review impact") + "</button>" +
+      '<button class="btn small" type="button" data-prov-act="swap-confirm"' + (!provState.swapTarget || !provState.swapConfirmed ? " disabled" : "") + ">Confirm swap</button>" +
+      "</div></div></div>";
+  }
+
+  function provNoticeHtml() {
+    if (!provState.notice) return "";
+    return '<div class="api-row"><div><div class="' + (provState.notice.bad ? "err-text" : "api-note") + '">' +
+      esc(provState.notice.text) + "</div></div><div></div></div>";
+  }
+
+  function renderProviders() {
+    if (provState.loading && !provState.loaded) {
+      return '<section class="card"><header><h2>Providers</h2><p>Loading providers…</p></header>' +
+        '<div class="empty">Loading…</div></section>';
+    }
+    if (provState.error) {
+      return '<section class="card"><header><h2>Providers</h2><p>Could not load providers.</p></header>' +
+        '<div class="api-row"><div><div class="err-text">' + esc(provState.error) + "</div>" +
+        '<div style="margin-top:8px"><button class="btn small" type="button" data-prov-act="reload">Retry</button></div></div><div></div></div></section>';
+    }
+    var head = '<section class="card"><header><h2>Providers</h2><p>Every AI model, job source, integration, maps, and platform provider in one list. Key values are write-only: they are stored server-side and never displayed again.</p></header>';
+    var body;
+    if (!provState.providers.length) {
+      body = provNoticeHtml() +
+        '<div class="empty">No providers yet. Seed the defaults or add one.</div>' +
+        '<div class="api-row"><div class="acts" style="display:flex;gap:8px">' +
+        '<button class="btn small" type="button" data-prov-act="seed">Seed the defaults</button>' +
+        '<button class="btn ghost small" type="button" data-prov-act="add">Add one</button>' +
+        "</div><div></div></div></section>";
+    } else {
+      body = provNoticeHtml() + provState.providers.map(provRow).join("") +
+        '<div class="api-group" style="border-bottom:0"><div class="acts" style="display:flex;gap:8px">' +
+        '<button class="btn ghost small" type="button" data-prov-act="seed">Seed defaults</button>' +
+        '<button class="btn ghost small" type="button" data-prov-act="add">Add provider</button>' +
+        "</div></div></section>";
+    }
+    var html = head + body;
+    if (provState.form) html += provFormHtml();
+    if (provState.swap) html += provSwapHtml();
+    return html;
+  }
+
+  // ---- API setup ----
+  function statusInfo(a) {
+    var m = metaFor(a.id);
+    if (m.testing) return { cls: "info", text: "Testing…" };
+    if (!a.needsKey) return { cls: "info", text: "No key needed" };
+    if (!m.configured) return { cls: "", text: "Not set" };
+    if (m.status === "failed") return { cls: "bad", text: "Test failed" };
+    if (m.lastTested && m.status === "ok") return { cls: "good", text: "Connected" };
+    if (m.source === "env") return { cls: "info", text: "Server key (.env)" };
+    if (m.source === "user") return { cls: "warn", text: "Key saved, not tested" };
+    return { cls: "warn", text: "Key saved, not tested" };
+  }
+
+  function apiRow(a) {
+    var m = metaFor(a.id), st = statusInfo(a), note = apiNote[a.id] || "";
+    var ctrl;
+    if (a.needsKey && !m.configured) {
+      ctrl = '<form data-api-form="' + a.id + '" autocomplete="off">' +
+        '<input type="password" name="apikey" placeholder="Paste key" aria-label="' + a.name + ' API key">' +
+        '<button class="btn small" type="submit">Save key</button></form>';
+    } else {
+      ctrl = '<div class="acts">' +
+        '<button class="btn ghost small" type="button" data-api-act="test" data-id="' + a.id + '"' + (m.testing ? " disabled" : "") + ">Test connection</button>" +
+        (a.needsKey && m.source === "user" ? '<button class="btn ghost small" type="button" data-api-act="remove" data-id="' + a.id + '">Remove key</button>' : "") +
+        "</div>";
+    }
+    if (a.cap) {
+      ctrl += '<label class="capline">Monthly cap (USD) <input type="number" min="0" max="500" data-api-cap="' + a.id + '" value="' +
+        (m.cap == null ? "" : m.cap) + '" placeholder="No cap" aria-label="' + a.name + ' monthly cap"></label>';
+    }
+    return '<div class="api-row">' +
+      '<div><div class="label">' + a.name + ' <span class="badge">' + a.group + '</span> <span class="pill ' + st.cls + '">' + st.text + "</span></div>" +
+        '<div class="help">' + a.help + "</div>" +
+        '<div class="help">' + (m.lastTested ? "Last tested " + new Date(m.lastTested).toLocaleString() : "Never tested") + "</div>" +
+        (note ? '<div class="api-note">' + note + "</div>" : "") +
+      "</div>" +
+      '<div class="api-ctrl">' + ctrl + "</div></div>";
+  }
+
+  function renderApis() {
+    var html = '<section class="card"><header><h2>API setup</h2>' +
+      '<p>Keys are write-only. Once saved, a key is never shown again, only its status. These actions apply right away and do not wait for Save changes.</p></header>';
+    var lastGroup = "";
+    APIS.forEach(function (a) {
+      if (a.group !== lastGroup) { html += '<div class="api-group">' + a.group + "</div>"; lastGroup = a.group; }
+      html += apiRow(a);
+    });
+    return html + "</section>";
+  }
+
+  function testApi(id) {
+    var a = findApi(id); if (!a) return;
+    apiNote[id] = "";
+    setMeta(id, { testing: true });
+    render();
+    apiFetch("/api/settings/keys/test", "POST", { service: id }).then(function (data) {
+      setMeta(id, { testing: false, status: data.ok ? "ok" : "failed", lastTested: new Date().toISOString() });
+      apiNote[id] = data.ok ? (data.note || "Test passed.") : (data.note || "Test failed.");
+      render();
+    }).catch(function (e) {
+      setMeta(id, { testing: false, status: "failed", lastTested: new Date().toISOString() });
+      apiNote[id] = e.message;
+      render();
+    });
+  }
+
+  function saveKey(id, input) {
+    var a = findApi(id); if (!a) return;
+    var value = String(input.value || "").trim();
+    if (!value) { apiNote[id] = "Paste a key first."; render(); return; }
+    if (value.length > 600) { apiNote[id] = "That looks too long to be a key."; render(); return; }
+    // Real: the key goes straight to the server over HTTPS and is stored per-user.
+    // This page keeps only the returned status, never the key.
+    apiFetch("/api/settings/keys", "POST", { service: id, key: value }).then(function () {
+      input.value = "";
+      setMeta(id, { configured: true, status: "", lastTested: null, testing: false, source: "user" });
+      apiNote[id] = "Key saved. Test the connection to confirm it works.";
+      render();
+      try {
+        window.parent.postMessage({ type: "career-engine:settings-keys-updated", service: id }, window.location.origin);
+      } catch (err) {}
+    }).catch(function (e) {
+      apiNote[id] = e.message;
+      render();
+    });
+  }
+
+  function removeKey(id) {
+    apiFetch("/api/settings/keys/" + id, "DELETE").then(function () {
+      setMeta(id, { configured: false, status: "", lastTested: null, testing: false, source: "none" });
+      apiNote[id] = "Key removed.";
+      render();
+      try {
+        window.parent.postMessage({ type: "career-engine:settings-keys-updated", service: id }, window.location.origin);
+      } catch (err) {}
+    }).catch(function (e) {
+      apiNote[id] = e.message;
+      render();
+    });
+  }
+
+  function setCap(id, raw) {
+    var v = String(raw).trim();
+    if (v === "") { setMeta(id, { cap: null }); apiNote[id] = "Cap removed."; }
+    else {
+      var n = Number(v);
+      if (isNaN(n) || n < 0 || n > 500) { apiNote[id] = "Cap must be between 0 and 500."; render(); return; }
+      setMeta(id, { cap: n }); apiNote[id] = "Cap saved.";
+    }
+    render();
+  }
+
+  function render() {
+    var nav = document.getElementById("nav");
+    nav.innerHTML = REGISTRY.map(function (s) {
+      return '<button type="button" data-sec="' + s.id + '" aria-current="' + (s.id === active) + '">' + s.title + "</button>";
+    }).join("");
+
+    var q = query.trim().toLowerCase();
+    var errs = errorsNow();
+    var html = "";
+    REGISTRY.forEach(function (sec) {
+      if (sec.id === "apis") {
+        if (!q && active === "apis") html += renderApis();
+        return;
+      }
+      if (sec.id === "providers") {
+        if (!q && active === "providers") html += renderProviders();
+        return;
+      }
+      if (!q && sec.id !== active) return;
+      var items = sec.items.filter(function (it) {
+        return !q || (it.label + " " + it.help + " " + it.key).toLowerCase().indexOf(q) !== -1;
+      });
+      if (!items.length) return;
+      html += '<section class="card"><header><h2>' + sec.title + '</h2><p>' + sec.desc + '</p></header>';
+      items.forEach(function (it) {
+        var isDirty = JSON.stringify(draft[it.key]) !== JSON.stringify(saved[it.key]);
+        var badge = it.scope === "global" ? '<span class="badge">global</span>' : "";
+        var resetBtn = isDirty ? '<button type="button" class="reset" data-reset="' + it.key + '">Reset to saved</button>' : "";
+        html += '<div class="setting' + (isDirty ? " dirty" : "") + '">' +
+          '<div><div class="label">' + it.label + badge + '</div><div class="help">' + it.help + "</div></div>" +
+          '<div class="control">' + control(it) +
+            '<div class="row">' + (errs[it.key] ? '<span class="err-text">' + errs[it.key] + "</span>" : "<span></span>") + resetBtn + "</div>" +
+          "</div></div>";
+      });
+      html += "</section>";
+    });
+    if (!html) html = '<div class="card empty">No settings match "' + query + '".</div>';
+    document.getElementById("content").innerHTML = html;
+    refreshBar();
+  }
+
+  function setDraft(key, raw) {
+    var it = ALL[key];
+    var v;
+    if (it.type === "boolean") v = raw;
+    else if (it.type === "number") v = raw === "" ? NaN : Number(raw);
+    else v = raw;
+    draft[key] = v;
+  }
+
+  // Events
+  document.getElementById("nav").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-sec]"); if (!b) return;
+    active = b.getAttribute("data-sec"); query = ""; document.getElementById("search").value = ""; render(); if (active === "providers" && !provState.loaded && !provState.loading) loadProviders();
+  });
+  document.getElementById("content").addEventListener("input", function (e) {
+    var el = e.target, k = el.getAttribute("data-k"); if (!k) return;
+    setDraft(k, el.type === "checkbox" ? el.checked : el.value);
+    render();
+    var again = document.querySelector('[data-k="' + k + '"]'); if (again) again.focus();
+  });
+  document.getElementById("content").addEventListener("change", function (e) {
+    var el = e.target;
+    if (el.hasAttribute && el.hasAttribute("data-prov-toggle")) {
+      var ptp = findProv(el.getAttribute("data-prov-toggle"));
+      if (ptp) {
+        apiFetch("/api/providers", "POST", {
+          id: ptp.id, name: ptp.name, type: ptp.type, enabled: el.checked,
+          endpoint: ptp.endpoint, dataLocation: ptp.dataLocation, capabilityIds: ptp.capabilityIds || []
+        }).then(function () { loadProviders(); }).catch(function (err2) {
+          provState.notice = { text: err2.message, bad: true }; render();
+        });
+      }
+      return;
+    }
+    if (el.hasAttribute && el.hasAttribute("data-prov-swap-target")) {
+      provState.swapTarget = el.value; provState.swapConfirmed = false; render(); return;
+    }
+    if (el.getAttribute && el.getAttribute("name") === "ploc") {
+      var prow = document.querySelector("[data-prov-endpoint-row]");
+      if (prow) prow.hidden = el.value !== "local";
+      return;
+    }
+    if (el.hasAttribute && el.hasAttribute("data-api-cap")) { setCap(el.getAttribute("data-api-cap"), el.value); return; }
+    var k = el.getAttribute("data-k"); if (!k) return;
+    setDraft(k, el.type === "checkbox" ? el.checked : el.value);
+    render();
+  });
+  document.getElementById("content").addEventListener("submit", function (e) {
+    var pform = e.target.closest ? e.target.closest("[data-prov-form]") : null;
+    if (pform) { e.preventDefault(); saveProvForm(pform); return; }
+    var f = e.target.closest ? e.target.closest("[data-api-form]") : null; if (!f) return;
+    e.preventDefault();
+    saveKey(f.getAttribute("data-api-form"), f.elements.apikey);
+  });
+  document.getElementById("content").addEventListener("click", function (e) {
+    var pvBtn = e.target.closest("[data-prov-act]");
+    if (pvBtn) { provAction(pvBtn.getAttribute("data-prov-act"), pvBtn.getAttribute("data-id")); return; }
+    var act = e.target.closest("[data-api-act]");
+    if (act) {
+      var id = act.getAttribute("data-id");
+      if (act.getAttribute("data-api-act") === "test") testApi(id);
+      else if (act.getAttribute("data-api-act") === "remove") removeKey(id);
+      return;
+    }
+    var b = e.target.closest("[data-reset]"); if (!b) return;
+    var k = b.getAttribute("data-reset"); draft[k] = JSON.parse(JSON.stringify(saved[k])); render();
+  });
+  document.getElementById("search").addEventListener("input", function (e) { query = e.target.value; render(); });
+  document.getElementById("discardBtn").addEventListener("click", function () {
+    draft = JSON.parse(JSON.stringify(saved)); render();
+  });
+  document.getElementById("saveBtn").addEventListener("click", function () {
+    var d = dirtyKeys();
+    if (!d.length || Object.keys(errorsNow()).length) return;
+    d.forEach(function (k) { saved[k] = JSON.parse(JSON.stringify(draft[k])); });
+    version += 1;
+    if (persist()) setStatus("Saved (v" + version + ")", "ok");
+    else setStatus("Save failed: browser storage is full or blocked", "err");
+    render();
+  });
+  document.getElementById("exportBtn").addEventListener("click", function () {
+    // Export never includes keys. API entries carry only status, cap and last test time.
+    var out = { version: version, exportedAt: new Date().toISOString(), settings: {}, apis: {} };
+    Object.keys(ALL).forEach(function (k) { out.settings[k] = saved[k]; });
+    APIS.forEach(function (a) {
+      var m = metaFor(a.id);
+      out.apis[a.id] = { configured: m.configured, cap: m.cap, lastTested: m.lastTested };
+    });
+    var blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "settings-export.json"; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
+  window.addEventListener("beforeunload", function (e) {
+    if (dirtyKeys().length) { e.preventDefault(); e.returnValue = ""; }
+  });
+
+  loadApis();
+  load();
+  render();
+})();
+</script>
+</body>
+</html>
